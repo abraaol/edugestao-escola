@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="pt-BR" id="htmlRoot" style="font-size: 16px;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Igreja Batista Manancial Manguariba</title>
+    <link rel="icon" type="image/png" href="./logo-claro.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style id="estiloFonteDinamico">
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+        .modal-aberto {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body id="bodyApp" class="bg-gray-50 text-[#242526] font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- TELA 0: AUTENTICAÇÃO                       -->
+    <!-- ========================================== -->
+    <div id="telaAutenticacao" class="flex-1 flex flex-col justify-center max-w-md w-full mx-auto px-6 py-8">
+        <div class="text-center mb-6 flex justify-center">
+            <img src="./logo-claro.png" alt="Igreja Batista Manancial" class="w-60 h-auto object-contain" onerror="this.style.display='none'">
+        </div>
+
+        <div id="containerLogin" class="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-[#1a1b1c]">Entrar no Aplicativo</h2>
+            <form onsubmit="executarLogin(event)" class="space-y-3">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-500 uppercase">E-mail</label>
+                    <input type="email" id="loginEmail" required class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:outline-none" placeholder="seuemail@provedor.com">
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-gray-500 uppercase">Senha</label>
+                        <button type="button" onclick="abrirModalRecuperacaoSenha()" class="text-[11px] text-[#0f5499] font-bold hover:underline cursor-pointer">Esqueceu a senha?</button>
+                    </div>
+                    <input type="password" id="loginSenha" required class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm focus:outline-none" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-[#0f5499] hover:bg-[#0b427a] text-white font-bold py-3.5 rounded-xl shadow-sm transition-colors cursor-pointer text-sm">Entrar</button>
+            </form>
+
+            <div class="relative flex py-2 items-center">
+                <div class="flex-grow border-t border-gray-200"></div>
+                <span class="flex-shrink mx-4 text-gray-400 text-xs uppercase font-bold">ou</span>
+                <div class="flex-grow border-t border-gray-200"></div>
+            </div>
+
+            <button type="button" onclick="autenticarGoogle()" class="w-full bg-white border border-gray-200 text-gray-700 font-bold py-3 rounded-xl text-xs shadow-sm flex items-center justify-center hover:bg-gray-50 transition-colors cursor-pointer">
+                <i class="fa-brands fa-google text-red-500 mr-2 text-sm"></i> Entrar com o Google
+            </button>
+
+            <button type="button" onclick="autenticarConvidado()" class="w-full bg-gray-100 border border-gray-200 text-gray-700 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center hover:bg-gray-200 transition-colors cursor-pointer">
+                <i class="fa-solid fa-user-check mr-2"></i> Entrar como Visitante
+            </button>
+
+            <button type="button" onclick="entrarComoAdmDireto()" class="w-full bg-amber-50 border border-amber-200 text-amber-800 font-bold py-2 rounded-xl text-xs flex items-center justify-center hover:bg-amber-100 transition-colors cursor-pointer">
+                <i class="fa-solid fa-unlock-keyhole mr-1.5 text-amber-600"></i> Acesso Direto ADM / Pastor
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- INTERFACE APLICATIVO PRINCIPAL            -->
+    <!-- ========================================== -->
+    <div id="appPrincipal" class="hidden flex-col min-h-screen">
+        <header class="bg-[#0f5499] text-white shadow-md sticky top-0 z-50">
+            <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <img src="./logo-branco.png" alt="Manancial" class="h-8 w-auto object-contain" onerror="this.style.display='none'">
+                    <span id="tagFuncaoUsuario" class="text-[9px] text-blue-200 bg-blue-900/60 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">Membro</span>
+                </div>
+
+                <div class="flex items-center space-x-1.5">
+                    <div class="flex items-center bg-white/10 rounded-lg p-0.5 space-x-0.5">
+                        <button type="button" onclick="ajustarFonteGradual(-1)" title="Diminuir fonte" class="w-7 h-7 flex items-center justify-center text-xs font-black text-blue-100 hover:bg-white/20 rounded cursor-pointer">A-</button>
+                        <span id="indicadorTamanhoFonte" class="text-[10px] font-bold px-1 text-blue-200">100%</span>
+                        <button type="button" onclick="ajustarFonteGradual(1)" title="Aumentar fonte" class="w-7 h-7 flex items-center justify-center text-xs font-black text-blue-100 hover:bg-white/20 rounded cursor-pointer">A+</button>
+                    </div>
+                    
+                    <button id="btnEngrenagemAdm" type="button" onclick="navegarModais('painelAdm')" class="hidden p-2 text-blue-100 bg-white/10 rounded-lg cursor-pointer"><i class="fa-solid fa-gear text-base"></i></button>
+                    <button type="button" onclick="executarLogout()" class="p-2 text-blue-100 hover:text-white cursor-pointer"><i class="fa-solid fa-right-from-bracket text-base"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-md w-full mx-auto flex-1 flex flex-col pb-20">
+            
+            <!-- ABA 1: INÍCIO -->
+            <main id="viewInicio" class="px-4 py-5 space-y-4 container-aba">
+                <section class="bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-3xl p-5 shadow-md space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-fire mr-1"></i> Programação Oficial</span>
+                        <i class="fa-solid fa-church text-xl opacity-80"></i>
+                    </div>
+                    <h3 class="text-xl font-black">Culto de Adoração & Família</h3>
+                    <p class="text-xs text-amber-100"><i class="fa-regular fa-clock mr-1"></i> Quinta às 19:30h | Domingo às 19h • Templo Principal</p>
+                </section>
+
+                <section class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="navegarModais('oracao')" class="bg-white border border-gray-100 p-4 rounded-2xl text-center active:scale-98 transition-all cursor-pointer shadow-sm">
+                        <div class="w-12 h-12 bg-blue-50 text-[#0f5499] rounded-2xl flex items-center justify-center mb-2 mx-auto"><i class="fa-solid fa-hands-praying text-xl"></i></div>
+                        <span class="font-bold text-xs block">Pedidos de Oração</span>
+                    </button>
+                    <button type="button" onclick="navegarModais('contribuir')" class="bg-white border border-gray-100 p-4 rounded-2xl text-center active:scale-98 transition-all cursor-pointer shadow-sm">
+                        <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-2 mx-auto"><i class="fa-solid fa-heart text-xl"></i></div>
+                        <span class="font-bold text-xs block">Dízimos e Ofertas</span>
+                    </button>
+                    <button type="button" onclick="navegarModais('galeria')" class="bg-white border border-gray-100 p-4 rounded-2xl text-center active:scale-98 transition-all cursor-pointer shadow-sm">
+                        <div class="w-12 h-12 bg-sky-50 text-[#3b9cd7] rounded-2xl flex items-center justify-center mb-2 mx-auto"><i class="fa-solid fa-images text-xl"></i></div>
+                        <span class="font-bold text-xs block">Galeria de Fotos</span>
+                    </button>
+                    <button type="button" onclick="navegarModais('devocional')" class="bg-white border border-gray-100 p-4 rounded-2xl text-center active:scale-98 transition-all cursor-pointer shadow-sm">
+                        <div class="w-12 h-12 bg-gray-50 text-gray-700 rounded-2xl flex items-center justify-center mb-2 mx-auto"><i class="fa-solid fa-book-open text-xl"></i></div>
+                        <span class="font-bold text-xs block">Devocionais</span>
+                    </button>
+                </section>
+
+                <section id="boxMeuDepartamentoInicio" class="hidden bg-white border border-indigo-100 rounded-3xl p-4 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-folder-tree"></i></span>
+                            <div>
+                                <h4 id="nomeMeuDeptoInicio" class="text-xs font-bold uppercase tracking-wider text-gray-800">Meu Departamento</h4>
+                                <p class="text-[10px] text-gray-400">Informações e comunicação interna do seu setor</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="abrirMeuDepartamentoApp()" class="text-xs font-bold text-[#0f5499] hover:underline cursor-pointer">Acessar Setor</button>
+                    </div>
+                </section>
+
+                <section class="bg-white border border-blue-100 rounded-3xl p-4 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-8 h-8 rounded-xl bg-blue-50 text-[#0f5499] flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-clipboard-user"></i></span>
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-800">Escala de Obreiros & Ceia</h4>
+                                <p class="text-[10px] text-gray-400">Escala dos próximos cultos</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="navegarModais('modalVerEscalas')" class="text-xs font-bold text-[#0f5499] hover:underline cursor-pointer">Ver Todas</button>
+                    </div>
+                    <div id="boxDestaqueEscalaInicio" class="space-y-2 text-xs cursor-pointer" onclick="navegarModais('modalVerEscalas')"></div>
+                </section>
+
+                <section class="bg-white border border-blue-100 rounded-3xl p-4 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm"><i class="fa-solid fa-hands-praying"></i></span>
+                            <div>
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-800">Oração da Igreja</h4>
+                                <p class="text-[10px] text-gray-400">Motivos comunitários para interceder</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="navegarModais('oracao')" class="text-xs font-bold text-[#0f5499] hover:underline cursor-pointer">Pedir Oração</button>
+                    </div>
+                    <div id="boxOracaoTelaPrincipal" class="space-y-2 text-xs"></div>
+                </section>
+
+                <section class="bg-[#1a1b1c] text-white rounded-2xl p-4 shadow-md border-l-4 border-amber-500 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span id="tituloDevocionalInicio" class="text-[10px] font-bold uppercase tracking-widest text-[#3b9cd7]">Palavra Pastoral do Dia</span>
+                        <span class="text-[9px] bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-mono font-bold">API Bíblica Diária</span>
+                    </div>
+                    <p id="textoDevocionalInicio" class="text-sm font-medium italic text-gray-100 leading-relaxed">Buscando a palavra de hoje...</p>
+                    <p id="refDevocionalInicio" class="text-right text-xs text-gray-400 font-bold">— Carregando</p>
+                </section>
+            </main>
+
+            <!-- ABA 2: ANÚNCIOS -->
+            <section id="viewAnuncios" class="px-4 py-5 space-y-4 hidden container-aba">
+                <div>
+                    <h2 class="text-xl font-black text-[#1a1b1c]">Anúncios & Destaques</h2>
+                    <p class="text-xs text-gray-500">Toque em qualquer aviso para ver as informações completas</p>
+                </div>
+                <div id="listaAnunciosAbaExclusiva" class="space-y-4"></div>
+            </section>
+
+            <!-- ABA 3: MURAL -->
+            <section id="viewMural" class="px-4 py-5 space-y-4 hidden container-aba">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-black text-[#1a1b1c]">Inscrições & Eventos</h2>
+                        <p class="text-xs text-gray-500">Garanta sua vaga nos retiros e congressos</p>
+                    </div>
+                    <span class="text-[10px] bg-blue-50 text-[#0f5499] px-2 py-1 rounded-lg font-bold">2 Colunas</span>
+                </div>
+                <div id="listaAvisosMural" class="grid grid-cols-2 gap-3"></div>
+            </section>
+
+            <!-- ABA 4: AGENDA -->
+            <section id="viewAgenda" class="px-4 py-5 space-y-4 hidden container-aba">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-[#1a1b1c]">Agenda Geral</h2>
+                        <p class="text-xs text-gray-500" id="subtituloAgendaHoje">Escalas, Atividades e Avisos Postados</p>
+                    </div>
+                    <button type="button" onclick="irParaHojeAgenda()" class="px-3 py-1 bg-[#0f5499] text-white rounded-xl text-xs font-bold">Hoje</button>
+                </div>
+
+                <div class="bg-white border p-3 rounded-2xl shadow-sm space-y-2">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Calendário Geral da Igreja</span>
+                    <div class="flex items-center justify-between">
+                        <button type="button" onclick="mudarMesAgenda(-1)" class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 font-bold"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="txtMesAnoAgenda" class="font-bold text-xs text-[#0f5499] uppercase"></span>
+                        <button type="button" onclick="mudarMesAgenda(1)" class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 font-bold"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider"><i class="fa-solid fa-clipboard-list text-indigo-600 mr-1"></i> Escalas Geradas</h3>
+                    <div id="listaEscalasNaAgenda" class="space-y-2"></div>
+
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider pt-2"><i class="fa-solid fa-bullhorn text-amber-600 mr-1"></i> Anúncios Oficiais Postados</h3>
+                    <div id="listaAnunciosNaAgenda" class="space-y-2"></div>
+
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider pt-2"><i class="fa-solid fa-repeat text-blue-600 mr-1"></i> Atividades Rotineiras</h3>
+                    <div id="listaEventosRotineiros" class="grid grid-cols-1 gap-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ABA 5: PERFIL -->
+            <section id="viewPerfil" class="px-4 py-5 space-y-4 hidden container-aba">
+                <div class="bg-white border rounded-3xl p-5 text-center shadow-sm space-y-2">
+                    <input type="file" id="uploadFotoPerfil" accept="image/*" class="hidden" onchange="atualizarFotoPerfil(this)">
+                    <div onclick="document.getElementById('uploadFotoPerfil').click()" class="relative w-20 h-20 mx-auto cursor-pointer rounded-full border overflow-hidden bg-gray-100 flex items-center justify-center text-3xl" id="avatarPreview">
+                        <i class="fa-solid fa-camera text-gray-400"></i>
+                    </div>
+                    <h3 id="txtNomePerfil" class="text-lg font-black text-[#1a1b1c]">Nome Usuário</h3>
+                    <p id="txtFuncaoPerfilTexto" class="text-xs text-[#0f5499] font-bold uppercase">Membro</p>
+                    <p id="txtAniversarioPerfil" class="text-xs text-amber-600 font-semibold"><i class="fa-solid fa-cake-candles mr-1"></i> Aniversário: Não informado</p>
+                </div>
+
+                <div class="bg-white border rounded-2xl overflow-hidden shadow-sm text-xs">
+                    <div onclick="navegarModais('meusDadosCadastro')" class="p-3.5 flex items-center justify-between border-b cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3 text-gray-700">
+                            <i class="fa-solid fa-address-card text-base text-emerald-600 w-5"></i>
+                            <span class="font-bold">Meus Dados & Ficha Familiar</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                    </div>
+                    <div onclick="navegarModais('modalVerEscalas')" class="p-3.5 flex items-center justify-between border-b cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3 text-gray-700">
+                            <i class="fa-solid fa-clipboard-list text-base text-indigo-600 w-5"></i>
+                            <span class="font-bold">Escalas de Obreiros e Ceia</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                    </div>
+                    <div onclick="navegarModais('modalMinhasInscricoesCrediario')" class="p-3.5 flex items-center justify-between border-b cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3 text-gray-700">
+                            <i class="fa-solid fa-file-invoice-dollar text-base text-blue-600 w-5"></i>
+                            <span class="font-bold">Minhas Inscrições & Carnê</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                    </div>
+                    <div onclick="falarComIgrejaWhatsapp()" class="p-3.5 flex items-center justify-between border-b cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3 text-gray-700">
+                            <i class="fa-brands fa-whatsapp text-base text-emerald-500 w-5"></i>
+                            <span class="font-bold">Secretaria Pastoral (WhatsApp)</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="bg-white border-t border-gray-200 fixed bottom-0 left-0 right-0 z-50">
+            <div class="max-w-md mx-auto flex justify-around py-2">
+                <button id="btnNavInicio" type="button" onclick="alternarAbas('inicio')" class="flex flex-col items-center text-[#0f5499] font-bold text-[10px] cursor-pointer"><i class="fa-solid fa-house text-lg mb-0.5"></i><span>Início</span></button>
+                <button id="btnNavAnuncios" type="button" onclick="alternarAbas('anuncios')" class="flex flex-col items-center text-gray-400 text-[10px] cursor-pointer"><i class="fa-solid fa-bullhorn text-lg mb-0.5"></i><span>Anúncios</span></button>
+                <button id="btnNavMural" type="button" onclick="alternarAbas('mural')" class="flex flex-col items-center text-gray-400 text-[10px] cursor-pointer"><i class="fa-solid fa-layer-group text-lg mb-0.5"></i><span>Mural</span></button>
+                <button id="btnNavAgenda" type="button" onclick="alternarAbas('agenda')" class="flex flex-col items-center text-gray-400 text-[10px] cursor-pointer"><i class="fa-solid fa-calendar-days text-lg mb-0.5"></i><span>Agenda</span></button>
+                <button id="btnNavPerfil" type="button" onclick="alternarAbas('perfil')" class="flex flex-col items-center text-gray-400 text-[10px] cursor-pointer"><i class="fa-solid fa-circle-user text-lg mb-0.5"></i><span>Perfil</span></button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL DE RECUPERAÇÃO DE SENHA -->
+    <div id="modalRecuperacaoSenha" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-blue-50 text-[#0f5499] rounded-full flex items-center justify-center"><i class="fa-solid fa-key"></i></div>
+                    <h3 class="text-sm font-bold text-gray-900">Recuperar Senha</h3>
+                </div>
+                <button type="button" onclick="fecharModal('modalRecuperacaoSenha')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-gray-600 leading-relaxed">Digite o e-mail cadastrado na igreja. Enviaremos as instruções para redefinição da sua senha.</p>
+            <form onsubmit="enviarRecuperacaoSenha(event)" class="space-y-3">
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-gray-500 uppercase">E-mail Cadastrado</label>
+                    <input type="email" id="recupEmail" required class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs focus:outline-none" placeholder="seuemail@provedor.com">
+                </div>
+                <button type="submit" class="w-full bg-[#0f5499] text-white font-bold py-3 rounded-xl text-xs cursor-pointer shadow-sm">Enviar Instruções</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL REPERTÓRIO DE MÚSICAS DA ESCALA DE LOUVOR -->
+    <div id="modalRepertorioLouvor" class="fixed inset-0 bg-[#1a1b1c]/90 z-[75] hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl h-[92vh] flex flex-col animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2 flex-shrink-0">
+                <div>
+                    <h3 class="text-base font-black text-indigo-700"><i class="fa-solid fa-music mr-1.5"></i> Repertório & Ordem de Músicas</h3>
+                    <span id="subtituloRepertorioLouvor" class="text-[10px] text-gray-500 font-bold">Escala de Louvor</span>
+                </div>
+                <button type="button" onclick="fecharModal('modalRepertorioLouvor')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-3 text-xs pr-1">
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 space-y-2">
+                    <span class="font-bold text-indigo-900 block uppercase text-[10px]"><i class="fa-solid fa-plus-circle mr-1"></i> Adicionar Música à Escala</span>
+                    <input type="text" id="louvorMusicaTitulo" class="w-full border p-2 rounded-xl bg-white" placeholder="Nome da música">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="louvorMusicaTom" class="w-full border p-2 rounded-xl bg-white" placeholder="Tom (Ex: G, C, Dm)">
+                        <input type="text" id="louvorMusicaMomento" class="w-full border p-2 rounded-xl bg-white" placeholder="Momento (Ex: Abertura, Ceia)">
+                    </div>
+                    <input type="url" id="louvorMusicaVideo" class="w-full border p-2 rounded-xl bg-white" placeholder="Link do vídeo (YouTube ou outro)">
+                    <textarea id="louvorMusicaLetra" rows="4" class="w-full border p-2 rounded-xl bg-white" placeholder="Letra da música..."></textarea>
+                    <button type="button" onclick="adicionarMusicaEscalaLouvor()" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold py-2.5 rounded-xl cursor-pointer">Adicionar Música na Ordem</button>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-gray-600 uppercase text-[10px]">Sequência de Ministração (Use ↑ e ↓ para reordenar)</h4>
+                        <span id="contadorMusicasLouvor" class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">0 músicas</span>
+                    </div>
+                    <div id="listaMusicasEscalaLouvor" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES INTERNOS DO DEPARTAMENTO -->
+    <div id="modalDetalheDepartamento" class="fixed inset-0 bg-[#1a1b1c]/90 z-[70] hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 shadow-2xl h-[92vh] flex flex-col animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2 flex-shrink-0">
+                <div>
+                    <h3 id="detalheDeptoTitulo" class="text-base font-black text-[#0f5499]">Nome do Departamento</h3>
+                    <span id="detalheDeptoLider" class="text-[10px] text-gray-500 font-bold">Líder: -</span>
+                </div>
+                <button type="button" onclick="fecharModal('modalDetalheDepartamento')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-4 text-xs pr-1">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
+                    <span class="font-bold text-amber-900 block uppercase text-[10px]"><i class="fa-solid fa-envelope-open-text mr-1"></i> Convocações & Comunicação Interna</span>
+                    <div id="listaConvocaçõesPastorDepto" class="space-y-2"></div>
+                </div>
+
+                <div id="boxSolicitarReuniaoLider" class="bg-blue-50 border border-blue-200 rounded-2xl p-3 space-y-2 hidden">
+                    <span class="font-bold text-[#0f5499] block uppercase text-[10px]"><i class="fa-solid fa-calendar-plus mr-1"></i> Solicitar Reunião com o Pastor</span>
+                    <input type="date" id="solicReuniaoData" class="w-full border p-2 rounded-xl bg-white">
+                    <input type="text" id="solicReuniaoTema" class="w-full border p-2 rounded-xl bg-white" placeholder="Assunto / Tema da Reunião">
+                    <button type="button" onclick="enviarSolicitacaoReuniaoPastor()" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Enviar Solicitação ao Pastor</button>
+                </div>
+
+                <div class="bg-blue-50/50 border border-blue-100 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-[#0f5499] uppercase text-[10px]"><i class="fa-solid fa-calendar-days mr-1"></i> Calendário do Setor</span>
+                        <span id="calendarioMesAnoDepto" class="text-[10px] font-bold text-gray-600">Novembro 2026</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 text-center font-bold text-[10px] text-gray-400">
+                        <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+                    </div>
+                    <div id="gridMiniCalendarioDepto" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+                </div>
+
+                <div id="boxGerarEscalaDeptoAdm" class="bg-gray-50 border p-3 rounded-2xl space-y-2 hidden">
+                    <span class="font-bold text-gray-700 block"><i class="fa-solid fa-clipboard-user text-indigo-600 mr-1"></i> Gerar Escala do Setor</span>
+                    <input type="date" id="deptoEscalaData" class="w-full border p-2 rounded-xl bg-white">
+                    <input type="text" id="deptoEscalaCulto" class="w-full border p-2 rounded-xl bg-white" placeholder="Nome do Evento / Culto">
+                    <input type="text" id="deptoEscalaMembros" class="w-full border p-2 rounded-xl bg-white" placeholder="Escalados...">
+                    <button type="button" onclick="salvarEscalaDepartamento()" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Salvar Escala</button>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t">
+                    <h4 class="font-bold text-gray-500 uppercase text-[10px]">Registros Salvos no Departamento</h4>
+                    <div id="listaRegistrosInternosDepto" class="space-y-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OUTROS MODAIS DO SISTEMA -->
+    <div id="modalOracao" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-blue-50 text-[#0f5499] rounded-full flex items-center justify-center"><i class="fa-solid fa-hands-praying"></i></div>
+                    <h2 class="text-sm font-bold text-gray-900">Fazer Pedido de Oração</h2>
+                </div>
+                <button type="button" onclick="fecharModal('modalOracao')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="enviarPedidoOracao(event)" class="space-y-3 bg-gray-50 p-3.5 border rounded-2xl">
+                <div>
+                    <label class="text-[10px] font-bold text-gray-600 uppercase block mb-1">Para quem deseja enviar?</label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex flex-col justify-between bg-white p-2.5 rounded-xl border-2 border-blue-200 cursor-pointer hover:border-blue-500">
+                            <div class="flex items-center space-x-1.5 mb-0.5">
+                                <input type="radio" name="tipoVisibilidadeOracao" value="publico" checked class="text-[#0f5499]">
+                                <strong class="text-gray-900 text-xs">Para a Igreja</strong>
+                            </div>
+                            <span class="text-[9px] text-gray-400 leading-tight">Visível na tela inicial para a comunidade orar junto.</span>
+                        </label>
+                        <label class="flex flex-col justify-between bg-white p-2.5 rounded-xl border-2 border-amber-200 cursor-pointer hover:border-amber-500">
+                            <div class="flex items-center space-x-1.5 mb-0.5">
+                                <input type="radio" name="tipoVisibilidadeOracao" value="privado" class="text-amber-600">
+                                <strong class="text-amber-900 text-xs"><i class="fa-solid fa-lock text-[9px] mr-0.5 text-amber-600"></i> Pastor / Líder</strong>
+                            </div>
+                            <span class="text-[9px] text-gray-400 leading-tight">Totalmente sigiloso: apenas liderança lê.</span>
+                        </label>
+                    </div>
+                </div>
+                <textarea id="textoPedido" required rows="3" class="w-full bg-white border rounded-xl p-2.5 text-xs focus:outline-none" placeholder="Escreva o seu motivo de oração detalhado..."></textarea>
+                <button type="submit" class="w-full bg-[#0f5499] text-white font-bold py-3 rounded-xl text-xs cursor-pointer shadow-sm">Enviar Pedido de Oração</button>
+            </form>
+            <div class="space-y-2 pt-2 border-t">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider"><i class="fa-solid fa-bullhorn mr-1 text-[#0f5499]"></i> Pedidos da Igreja para Intercessão</h3>
+                <div id="listaPedidosPublicos" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCheckoutMural" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl max-h-[94vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 id="checkoutNomeEvento" class="text-sm font-bold text-[#1a1b1c]">Inscrição</h3>
+                <button type="button" onclick="fecharModal('modalCheckoutMural')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-xl border text-xs">
+                <span>Inscrito:</span> <strong id="chkFichaNome" class="text-[#1a1b1c]">-</strong>
+            </div>
+            <div class="bg-gray-50 p-3 rounded-xl border flex items-center justify-between text-xs">
+                <span class="font-bold text-gray-500 uppercase">Vagas:</span>
+                <div class="flex items-center space-x-3">
+                    <button type="button" onclick="ajustarVagasCheckout(-1)" class="w-7 h-7 bg-gray-200 rounded-lg font-bold flex items-center justify-center text-sm cursor-pointer">-</button>
+                    <span id="checkoutQtdVagas" class="text-base font-black text-[#1a1b1c]">1</span>
+                    <button type="button" onclick="ajustarVagasCheckout(1)" class="w-7 h-7 bg-gray-200 rounded-lg font-bold flex items-center justify-center text-sm cursor-pointer">+</button>
+                </div>
+            </div>
+            <div class="space-y-2 border-t pt-2">
+                <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Forma de Pagamento</h4>
+                <div class="grid grid-cols-3 gap-1.5 text-xs">
+                    <button type="button" id="btnPgtoPix" onclick="selecionarMetodoPgto('pix')" class="border-2 border-[#0f5499] bg-blue-50 text-[#0f5499] font-bold p-2 rounded-xl text-center cursor-pointer"><i class="fa-solid fa-pix block mb-0.5"></i> Pix</button>
+                    <button type="button" id="btnPgtoCartao" onclick="selecionarMetodoPgto('cartao')" class="border border-gray-200 bg-white text-gray-600 font-bold p-2 rounded-xl text-center cursor-pointer"><i class="fa-solid fa-credit-card block mb-0.5"></i> Cartão</button>
+                    <button type="button" id="btnPgtoCrediario" onclick="selecionarMetodoPgto('crediario')" class="border border-gray-200 bg-white text-gray-600 font-bold p-2 rounded-xl text-center cursor-pointer"><i class="fa-solid fa-receipt block mb-0.5"></i> Crediário</button>
+                </div>
+                <div id="boxPgtoPix" class="space-y-1.5 text-xs">
+                    <p class="font-bold font-mono text-emerald-600 bg-gray-50 p-2 rounded-lg text-center select-all">34.605.648/0001-03</p>
+                    <button type="button" onclick="copiarPix()" class="w-full bg-amber-500 text-[#1a1b1c] font-bold py-2 rounded-xl text-xs cursor-pointer"><i class="fa-solid fa-copy mr-1"></i> Copiar Chave Pix</button>
+                </div>
+            </div>
+            <div class="flex justify-between items-center px-1 border-t pt-2">
+                <span class="text-xs text-gray-400 font-bold uppercase">Total:</span>
+                <span class="text-xl font-black text-emerald-600">R$ <span id="checkoutValorTotal">00</span>,00</span>
+            </div>
+            <button type="button" onclick="finalizerInscricaoMural()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">Confirmar Inscrição</button>
+        </div>
+    </div>
+
+    <div id="modalVerEscalas" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl max-h-[88vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center"><i class="fa-solid fa-clipboard-list"></i></div>
+                    <h3 class="text-sm font-bold text-[#1a1b1c]">Escalas e Repertórios</h3>
+                </div>
+                <button type="button" onclick="fecharModal('modalVerEscalas')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="listaCompletaEscalasMembros" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <div id="modalDizimo" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h2 class="text-base font-black text-[#1a1b1c]">Dízimos & Ofertas</h2>
+                <button type="button" onclick="fecharModal('modalDizimo')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-gray-50 border p-3 rounded-2xl text-center space-y-1.5">
+                <span class="text-[10px] font-bold text-gray-400 uppercase">Chave Pix Oficial</span>
+                <p class="text-xs font-bold font-mono text-emerald-600 select-all">34.605.648/0001-03</p>
+                <button type="button" onclick="copiarPix()" class="w-full bg-amber-500 font-bold py-2 rounded-xl text-xs cursor-pointer">Copiar Chave Pix</button>
+            </div>
+            <div class="space-y-2 bg-white border rounded-2xl p-3 text-xs">
+                <h3 class="font-bold text-gray-500 uppercase text-[10px]">Envelope Digital</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="envDizimo" oninput="calcularTotalEnvelope()" class="w-full border p-2 rounded-xl bg-gray-50" placeholder="Dízimo (R$)">
+                    <input type="number" id="envOferta" oninput="calcularTotalEnvelope()" class="w-full border p-2 rounded-xl bg-gray-50" placeholder="Oferta (R$)">
+                </div>
+                <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200 flex justify-between items-center font-bold">
+                    <span>Total Envelope:</span>
+                    <span class="text-amber-800">R$ <span id="envTotalRender">0,00</span></span>
+                </div>
+                <button type="button" onclick="confirmarComprovanteWhatsapp()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i> Notificar no WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalDevocional" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h2 class="text-sm font-bold text-gray-900">Devocional em Vídeo</h2>
+                <button type="button" onclick="fecharModal('modalDevocional')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <iframe class="w-full aspect-video rounded-xl" src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <div id="modalGaleria" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h2 class="text-sm font-bold text-gray-900">Galeria da Igreja</h2>
+                <button type="button" onclick="fecharModal('modalGaleria')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-white border p-2 rounded-xl text-center">
+                    <img src="https://images.unsplash.com/photo-1515162305285-0293e4767cc2?q=80&w=300" class="rounded-lg aspect-square object-cover mb-1">
+                    <b>Cultos & Louvor</b>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalMinhasInscricoesCrediario" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto animate-slide-up">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="font-bold text-xs">Minhas Inscrições & Carnê</h3>
+                <button type="button" onclick="fecharModal('modalMinhasInscricoesCrediario')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="listaMinhasInscricoes" class="space-y-2 text-xs"></div>
+        </div>
+    </div>
+
+    <div id="modalDadosCadastro" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 shadow-2xl space-y-2.5 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between border-b pb-2">
+                <h3 class="font-bold text-xs">Ficha Cadastral e Familiar</h3>
+                <button type="button" onclick="fecharModal('modalDadosCadastro')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="text" id="cadNomeCompleto" class="w-full border p-2 rounded-xl text-xs bg-gray-50" placeholder="Nome Completo">
+            <input type="tel" id="cadTelefone" class="w-full border p-2 rounded-xl text-xs bg-gray-50" placeholder="WhatsApp">
+            <input type="date" id="cadAniversario" class="w-full border p-2 rounded-xl text-xs bg-gray-50">
+            <button type="button" onclick="salvarDadosCadastro()" class="w-full bg-[#0f5499] text-white font-bold py-2.5 rounded-xl text-xs">Salvar Dados</button>
+        </div>
+    </div>
+
+    <!-- PAINEL ADM -->
+    <div id="modalAdm" class="fixed inset-0 bg-[#1a1b1c]/80 z-50 hidden items-end justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3.5 shadow-2xl h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b pb-2 flex-shrink-0">
+                <div>
+                    <h2 class="text-base font-black text-amber-600"><i class="fa-solid fa-unlock-keyhole mr-1.5"></i> Painel de Gestão</h2>
+                    <span id="subtituloAcessoAdm" class="text-[10px] text-gray-400">Permissão Ministerial</span>
+                </div>
+                <button type="button" onclick="fecharModal('modalAdm')" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- MENU DE CARDS CLICÁVEIS COM ÍCONES DO PAINEL ADM -->
+            <div id="containerCardsAdmMaster" class="grid grid-cols-3 gap-2.5 flex-shrink-0">
+                <button id="cardBtn-admAnuncios" type="button" onclick="alternarAbasAdm('admAnuncios')" class="bg-blue-50 border-2 border-[#0f5499] text-[#0f5499] p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-bullhorn text-xl"></i>
+                    <span class="text-[11px] font-bold">Anúncios</span>
+                </button>
+                <button id="cardBtn-admMural" type="button" onclick="alternarAbasAdm('admMural')" class="bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-layer-group text-xl"></i>
+                    <span class="text-[11px] font-bold">Mural</span>
+                </button>
+                <button id="cardBtn-admAgenda" type="button" onclick="alternarAbasAdm('admAgenda')" class="bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-calendar-days text-xl"></i>
+                    <span class="text-[11px] font-bold">Agenda</span>
+                </button>
+                <button id="cardBtn-admEscalas" type="button" onclick="alternarAbasAdm('admEscalas')" class="bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-clipboard-list text-xl"></i>
+                    <span class="text-[11px] font-bold">Escalas</span>
+                </button>
+                <button id="cardBtn-admIntegrantes" type="button" onclick="alternarAbasAdm('admIntegrantes')" class="bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-users text-xl"></i>
+                    <span class="text-[11px] font-bold">Integrantes</span>
+                </button>
+                <button id="cardBtn-admDeptos" type="button" onclick="alternarAbasAdm('admDeptos')" class="bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs">
+                    <i class="fa-solid fa-folder-tree text-xl"></i>
+                    <span class="text-[11px] font-bold">Departamentos</span>
+                </button>
+            </div>
+
+            <!-- CONTEÚDO DAS SEÇÕES DO ADM -->
+            <div class="flex-1 overflow-y-auto space-y-3 text-xs pr-1 pt-2 border-t">
+                <div id="admAnuncios" class="space-y-3 target-adm-content">
+                    <div class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span id="tituloFormAnuncio" class="font-bold text-gray-700 block">Cadastrar Novo Anúncio</span>
+                        <input type="hidden" id="admAnuncioEditId" value="">
+                        <input type="text" id="admAnuncioTitulo" class="w-full border p-2 rounded-xl bg-white" placeholder="Título do Anúncio">
+                        <input type="text" id="admAnuncioCategoria" class="w-full border p-2 rounded-xl bg-white" placeholder="Categoria (Ex: Ação Social, Evento)">
+                        
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-gray-500 uppercase block">
+                                Data do Anúncio <span class="text-gray-400 font-normal normal-case">(opcional — calendário ou texto livre)</span>
+                            </label>
+                            <div class="flex items-center space-x-1.5">
+                                <input type="text" id="admAnuncioData" class="flex-1 border p-2 rounded-xl bg-white text-xs" placeholder="Ex: 25/11/2026 ou Todo domingo">
+                                <input type="date" id="admAnuncioSeletorData" onchange="sincronizarDataCalendarioAnuncio(this.value)" title="Escolher no calendário" class="border p-1.5 rounded-xl bg-white text-xs cursor-pointer">
+                                <button type="button" onclick="limparDataAnuncio()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-2.5 py-2 rounded-xl text-[11px] cursor-pointer" title="Limpar data">Limpar</button>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-bold text-gray-500 uppercase block">Imagem do Anúncio (Do Computador/Celular)</label>
+                            <input type="file" id="admAnuncioArquivoImg" accept="image/*" class="w-full border p-2 rounded-xl bg-white text-xs cursor-pointer">
+                            <input type="hidden" id="admAnuncioImagemBase64" value="">
+                        </div>
+
+                        <textarea id="admAnuncioDescricao" rows="3" class="w-full border p-2 rounded-xl bg-white" placeholder="Descrição..."></textarea>
+                        <div class="flex space-x-2">
+                            <button type="button" id="btnSalvarAnuncio" onclick="salvarOuAtualizarAnuncioAdm()" class="flex-1 bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Publicar Anúncio</button>
+                            <button type="button" id="btnCancelarAnuncio" onclick="cancelarEdicaoAnuncio()" class="hidden bg-gray-300 font-bold py-2 px-3 rounded-xl cursor-pointer">Cancelar</button>
+                        </div>
+                    </div>
+                    <div id="admListaAnunciosGerais" class="space-y-2"></div>
+                </div>
+
+                <div id="admMural" class="space-y-3 target-adm-content hidden">
+                    <div class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span class="font-bold text-gray-700 block">Cadastrar Evento no Mural (Inscrições)</span>
+                        <input type="text" id="admMuralTitulo" class="w-full border p-2 rounded-xl bg-white" placeholder="Título do Evento / Retiro">
+                        <input type="url" id="admMuralImagem" class="w-full border p-2 rounded-xl bg-white" placeholder="Link da Imagem (URL)">
+                        <input type="number" id="admMuralValor" class="w-full border p-2 rounded-xl bg-white" placeholder="Valor por Vaga (R$)">
+                        <input type="number" id="admMuralVagas" class="w-full border p-2 rounded-xl bg-white" placeholder="Quantidade de Vagas">
+                        <textarea id="admMuralDescricao" rows="2" class="w-full border p-2 rounded-xl bg-white" placeholder="Detalhes..."></textarea>
+                        <button type="button" onclick="salvarNovoEventoMural()" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Publicar Evento</button>
+                    </div>
+                    <div id="admListaMuralGeral" class="space-y-2"></div>
+                </div>
+
+                <div id="admAgenda" class="space-y-3 target-adm-content hidden">
+                    <div id="boxSolicitacoesReuniaoPastor" class="bg-amber-50 border border-amber-200 p-3 rounded-xl space-y-2 hidden">
+                        <span class="font-bold text-amber-900 block"><i class="fa-solid fa-bell mr-1"></i> Solicitações de Reunião dos Líderes (Pendentes)</span>
+                        <div id="listaSolicitacoesPastor" class="space-y-2"></div>
+                    </div>
+
+                    <div class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span id="tituloFormAgenda" class="font-bold text-gray-700 block">Cadastrar Reunião ou Atividade na Agenda</span>
+                        <input type="hidden" id="admAgendaEditId" value="">
+                        <select id="admReuniaoDeptoAlvo" class="w-full border p-2 rounded-xl bg-white font-bold">
+                            <option value="todos">👥 Todos os Departamentos (Geral)</option>
+                        </select>
+                        <input type="date" id="admAgendaData" class="w-full border p-2 rounded-xl bg-white">
+                        <input type="text" id="admAgendaHora" class="w-full border p-2 rounded-xl bg-white" placeholder="Horário (Ex: 19:30)">
+                        <input type="text" id="admAgendaNome" class="w-full border p-2 rounded-xl bg-white" placeholder="Título da Reunião / Atividade">
+                        <textarea id="admAgendaDescricao" rows="3" class="w-full border p-2 rounded-xl bg-white" placeholder="Pauta ou detalhes da reunião..."></textarea>
+                        <div class="flex space-x-2">
+                            <button type="button" id="btnSalvarAgenda" onclick="salvarOuAtualizarAgendaAdm()" class="flex-1 bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Publicar Reunião / Atividade</button>
+                            <button type="button" id="btnCancelarAgenda" onclick="cancelarEdicaoAgenda()" class="hidden bg-gray-300 font-bold py-2 px-3 rounded-xl cursor-pointer">Cancelar</button>
+                        </div>
+                    </div>
+                    <div id="admListaAgendaGeral" class="space-y-2"></div>
+                </div>
+
+                <div id="admEscalas" class="space-y-3 target-adm-content hidden">
+                    <div class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span id="tituloFormEscalaAdm" class="font-bold text-gray-700 block">Cadastrar Escala</span>
+                        <select id="admEscalaDeptoSelect" onchange="atualizarControlesEscalaLouvor()" class="w-full border p-2 rounded-xl bg-white font-bold"></select>
+                        <input type="date" id="admEscalaData" class="w-full border p-2 rounded-xl bg-white">
+                        <input type="text" id="admEscalaCulto" class="w-full border p-2 rounded-xl bg-white" placeholder="Culto">
+
+                        <!-- Bloco exclusivo para departamento de Ministério de Louvor (até 15 pessoas no mesmo dia) -->
+                        <div id="boxSeletorEquipeLouvor" class="hidden bg-indigo-50/70 border border-indigo-200 p-2.5 rounded-xl space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black uppercase text-indigo-800"><i class="fa-solid fa-guitar mr-1"></i> Equipe de Louvor (Máx. 15 no mesmo dia)</span>
+                                <span id="contadorEscaladosLouvor" class="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-200">0 / 15</span>
+                            </div>
+                            <div id="listaCheckboxesLouvor" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto"></div>
+                        </div>
+
+                        <textarea id="admEscalaMembros" rows="2" oninput="atualizarContadorLouvorTexto()" class="w-full border p-2 rounded-xl bg-white" placeholder="Escalados (separe por vírgula ou 'e')..."></textarea>
+                        <input type="text" id="admEscalaFuncao" class="w-full border p-2 rounded-xl bg-white" placeholder="Função (Ex: Vocal, Teclado, Bateria, Som)">
+                        <button type="button" onclick="salvarNovaEscala()" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Publicar Escala</button>
+                    </div>
+                    <div id="admListaEscalasGerais" class="space-y-2"></div>
+                </div>
+
+                <div id="admIntegrantes" class="space-y-3 target-adm-content hidden">
+                    <div class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span id="tituloFormIntegranteAdm" class="font-bold text-gray-700 block">Adicionar Integrante à Equipe</span>
+                        <select id="admIntegranteDeptoSelect" class="w-full border p-2 rounded-xl bg-white font-bold mb-2"></select>
+                        <input type="text" id="admIntegranteNome" class="w-full border p-2 rounded-xl bg-white" placeholder="Nome Completo">
+                        <input type="text" id="admIntegranteFuncao" class="w-full border p-2 rounded-xl bg-white" placeholder="Função (Ex: Líder, Obreiro, Cantor)">
+                        <input type="tel" id="admIntegranteFone" class="w-full border p-2 rounded-xl bg-white" placeholder="WhatsApp">
+                        <button type="button" onclick="salvarNovoIntegrante()" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer">Cadastrar Integrante</button>
+                    </div>
+                    <div id="admListaIntegrantesGeral" class="space-y-2"></div>
+                </div>
+
+                <div id="admDeptos" class="space-y-3 target-adm-content hidden">
+                    <div id="boxGestorCriarDepto" class="bg-gray-50 border p-3 rounded-xl space-y-2">
+                        <span id="tituloFormDepto" class="font-bold text-gray-700 block">Criar Departamento & Líder</span>
+                        <input type="hidden" id="admDeptoEditId" value="">
+                        <input type="text" id="admDeptoNome" class="w-full border p-2 rounded-xl bg-white" placeholder="Nome do Departamento (Ex: Ministério de Louvor)">
+                        <input type="text" id="admDeptoLider" class="w-full border p-2 rounded-xl bg-white" placeholder="Nome do Líder">
+                        <input type="email" id="admDeptoEmail" class="w-full border p-2 rounded-xl bg-white" placeholder="E-mail de Acesso">
+                        <input type="password" id="admDeptoSenha" class="w-full border p-2 rounded-xl bg-white" placeholder="Senha de Acesso">
+                        <div class="flex space-x-2">
+                            <button type="button" id="btnSalvarDepto" onclick="salvarOuAtualizarDepartamento()" class="flex-1 bg-amber-500 font-bold py-2 rounded-xl cursor-pointer">Salvar Departamento</button>
+                            <button type="button" id="btnCancelarDepto" onclick="cancelarEdicaoDepto()" class="hidden bg-gray-300 font-bold py-2 px-3 rounded-xl cursor-pointer">Cancelar</button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase pt-1">Toque em qualquer card de departamento abaixo para abrir a gestão interna:</p>
+                    <div id="admListaDepartamentosView" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT ENGINE -->
+    <script>
+        window.dadosUsuarioAtivo = { nome: "Visitante", email: "visitante@manancial.com", telefone: "", aniversario: "", cargo: "Membro" };
+        window.tipoUsuario = "Membro";
+        window.deptoAtivoId = null;
+        window.deptoAtivoNome = "";
+        window.deptoSelecionadoDetalheId = null;
+        window.escalaLouvorRepertorioId = null;
+
+        let tamanhoFontePixels = parseInt(localStorage.getItem('manancial_tamanho_fonte_px')) || 16;
+        
+        window.ajustarFonteGradual = function(delta) {
+            tamanhoFontePixels = Math.max(13, Math.min(24, tamanhoFontePixels + delta));
+            aplicarTamanhoFonteGlobal(tamanhoFontePixels);
+            localStorage.setItem('manancial_tamanho_fonte_px', tamanhoFontePixels);
+        };
+
+        function aplicarTamanhoFonteGlobal(pixels) {
+            document.documentElement.style.fontSize = pixels + 'px';
+            const porcentagem = Math.round((pixels / 16) * 100);
+            const ind = document.getElementById('indicadorTamanhoFonte');
+            if (ind) ind.innerText = porcentagem + '%';
+        }
+
+        function ehDepartamentoLouvor(deptoObj) {
+            if (!deptoObj) return false;
+            if (deptoObj.ehLouvor === true) return true;
+            return /louvor/i.test(deptoObj.nome || '');
+        }
+
+        window.departamentosBanco = JSON.parse(localStorage.getItem('manancial_deptos')) || [
+            { id: 1, nome: "Diaconato & Obreiros", lider: "Diácono Marcos", email: "diaconato@manancial.com", senha: "123", ehLouvor: false },
+            { id: 2, nome: "Ministério de Louvor", lider: "Pr. Lucas", email: "louvor@manancial.com", senha: "123", ehLouvor: true },
+            { id: 3, nome: "Tecnologia & Mídia (TI)", lider: "Abraão Lucas", email: "ti@manancial.com", senha: "123", ehLouvor: false }
+        ];
+
+        window.departamentosBanco = window.departamentosBanco.map(d => ({
+            ...d,
+            ehLouvor: ehDepartamentoLouvor(d)
+        }));
+
+        window.escalasBanco = JSON.parse(localStorage.getItem('manancial_escalas')) || [
+            { id: 1, departamentoId: 1, departamentoName: "Diaconato & Obreiros", culto: "Santa Ceia", data: "2026-10-04", membros: "Diác. Marcos e Presb. Samuel", funcao: "Ceia", musicas: [] },
+            {
+                id: 2,
+                departamentoId: 2,
+                departamentoName: "Ministério de Louvor",
+                culto: "Culto de Celebração",
+                data: "2026-11-29",
+                membros: "Pr. Lucas, Ana Clara, Davi Melo",
+                funcao: "Ministração",
+                musicas: [
+                    { id: 101, titulo: "A Casa é Sua", tom: "G", momento: "Abertura", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", letra: "Tu és bem-vindo aqui..." },
+                    { id: 102, titulo: "Bondade de Deus", tom: "A", momento: "Adoração", videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", letra: "Eu amo a Tua voz..." }
+                ]
+            },
+            { id: 3, departamentoId: 3, departamentoName: "Tecnologia & Mídia (TI)", culto: "Culto de Domingo", data: "2026-10-05", membros: "Abraão Lucas", funcao: "Transmissão", musicas: [] }
+        ];
+
+        window.reunioesBanco = JSON.parse(localStorage.getItem('manancial_reunioes')) || [];
+        window.solicitacoesReuniaoPastor = JSON.parse(localStorage.getItem('manancial_solic_reunioes')) || [];
+        window.atributosBanco = JSON.parse(localStorage.getItem('manancial_atributos')) || [];
+
+        window.integrantesBanco = JSON.parse(localStorage.getItem('manancial_integrantes')) || [
+            { id: 1, departamentoId: 1, nome: "Diácono Marcos", funcao: "Líder de Diaconato", telefone: "(21) 98888-8888" },
+            { id: 2, departamentoId: 1, nome: "Presb. Samuel", funcao: "Obreiro Auxiliar", telefone: "(21) 98765-4321" },
+            { id: 3, departamentoId: 2, nome: "Pr. Lucas", funcao: "Ministro de Louvor", telefone: "(21) 97777-7777" },
+            { id: 4, departamentoId: 3, nome: "Abraão Lucas", funcao: "Líder de TI", telefone: "(21) 99999-9999" }
+        ];
+
+        window.anunciosOficiais = JSON.parse(localStorage.getItem('manancial_anuncios')) || [
+            { id: 1, titulo: "Campanha do Quilo", categoria: "Ação Social", data: "2026-11-29", imagem: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=600", descricao: "Traga 1kg de alimento." }
+        ];
+
+        window.muralEventos = JSON.parse(localStorage.getItem('manancial_mural')) || [
+            { id: 1, titulo: "Retiro de Inverno 2026", imagem: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=600", descricao: "Retiro da igreja.", valor: 120, vagasRestantes: 28 }
+        ];
+
+        window.inscricoesBanco = JSON.parse(localStorage.getItem('manancial_inscricoes')) || [
+            { id: 1, membro: "Abraão Lucas", evento: "Retiro de Inverno 2026", metodo: "crediario", valorTotal: 120, parcelasTotais: 3, parcelasPagas: 1 }
+        ];
+
+        window.agendaRotineira = JSON.parse(localStorage.getItem('manancial_agenda')) || [
+            { id: 1, departamentoId: 'todos', dia: "Domingo", hora: "19:00", nome: "Culto de Adoração", descricao: "Grande celebração." }
+        ];
+
+        window.pedidosBanco = JSON.parse(localStorage.getItem('manancial_pedidos')) || [
+            { id: 1, autor: "Abraão Lucas", texto: "Intercessão pela família.", tipo: "publico" }
+        ];
+
+        function salvarTudoNoLocalStorage() {
+            localStorage.setItem('manancial_deptos', JSON.stringify(window.departamentosBanco));
+            localStorage.setItem('manancial_escalas', JSON.stringify(window.escalasBanco));
+            localStorage.setItem('manancial_reunioes', JSON.stringify(window.reunioesBanco));
+            localStorage.setItem('manancial_solic_reunioes', JSON.stringify(window.solicitacoesReuniaoPastor));
+            localStorage.setItem('manancial_atributos', JSON.stringify(window.atributosBanco));
+            localStorage.setItem('manancial_integrantes', JSON.stringify(window.integrantesBanco));
+            localStorage.setItem('manancial_anuncios', JSON.stringify(window.anunciosOficiais));
+            localStorage.setItem('manancial_mural', JSON.stringify(window.muralEventos));
+            localStorage.setItem('manancial_inscricoes', JSON.stringify(window.inscricoesBanco));
+            localStorage.setItem('manancial_agenda', JSON.stringify(window.agendaRotineira));
+            localStorage.setItem('manancial_pedidos', JSON.stringify(window.pedidosBanco));
+        }
+
+        function obterDepartamentoAlvoOperacao(selectId) {
+            if (window.tipoUsuario === 'Pastor') {
+                const selectEl = document.getElementById(selectId);
+                return selectEl && selectEl.value ? parseInt(selectEl.value) : 1;
+            }
+            if (window.tipoUsuario === 'Lider') {
+                return window.deptoAtivoId;
+            }
+            return null;
+        }
+
+        function podeAcessarDepartamento(deptoId) {
+            if (window.tipoUsuario === 'Pastor') return true;
+            if (window.tipoUsuario === 'Lider') {
+                return Boolean(window.deptoAtivoId) && parseInt(deptoId) === parseInt(window.deptoAtivoId);
+            }
+            return false;
+        }
+
+        function formatarDataExibicao(valorData) {
+            if (!valorData || valorData === "Sem data definida") return "Sem data definida";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(valorData)) {
+                const [ano, mes, dia] = valorData.split('-');
+                return `${dia}/${mes}/${ano}`;
+            }
+            return valorData;
+        }
+
+        function normalizarTextoNome(str) {
+            return (str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\b(pr\.?|pastor|diac\.?|diacono|presb\.?|presbitero|ir\.?|irmao|irma)\b/gi, '')
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function formatarTelefoneWhatsappBR(telefoneBruto) {
+            let digitos = (telefoneBruto || '').replace(/\D/g, '');
+            if (!digitos) return '';
+            if (digitos.length === 10 || digitos.length === 11) {
+                digitos = '55' + digitos;
+            }
+            return digitos;
+        }
+
+        function extrairNomesDaEscala(textoMembros) {
+            if (!textoMembros) return [];
+            return textoMembros
+                .split(/,|;|\+|\/|\n|\s+e\s+/i)
+                .map(n => n.trim())
+                .filter(Boolean);
+        }
+
+        window.atualizarContadorLouvorTexto = function() {
+            const txt = document.getElementById('admEscalaMembros')?.value || '';
+            const qtd = extrairNomesDaEscala(txt).length;
+            const badge = document.getElementById('contadorEscaladosLouvor');
+            if (badge) {
+                badge.innerText = `${qtd} / 15`;
+                badge.className = qtd > 15
+                    ? "text-[10px] font-black text-red-700 bg-red-100 px-2 py-0.5 rounded-full border border-red-300"
+                    : "text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-200";
+            }
+        };
+
+        window.sincronizarCheckboxLouvor = function(nomeIntegrante, marcado) {
+            const campoMembros = document.getElementById('admEscalaMembros');
+            if (!campoMembros) return;
+
+            let lista = extrairNomesDaEscala(campoMembros.value);
+            const existeIdx = lista.findIndex(n => normalizarTextoNome(n) === normalizarTextoNome(nomeIntegrante));
+
+            if (marcado) {
+                if (existeIdx === -1) {
+                    if (lista.length >= 15) {
+                        alert("O departamento de Ministério de Louvor permite no máximo 15 pessoas escaladas no mesmo dia.");
+                        window.atualizarControlesEscalaLouvor();
+                        return;
+                    }
+                    lista.push(nomeIntegrante);
+                }
+            } else {
+                if (existeIdx !== -1) {
+                    lista.splice(existeIdx, 1);
+                }
+            }
+
+            campoMembros.value = lista.join(', ');
+            window.atualizarContadorLouvorTexto();
+        };
+
+        window.atualizarControlesEscalaLouvor = function() {
+            const deptoId = obterDepartamentoAlvoOperacao('admEscalaDeptoSelect');
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(deptoId));
+            const boxLouvor = document.getElementById('boxSeletorEquipeLouvor');
+            const gridChecks = document.getElementById('listaCheckboxesLouvor');
+            const campoMembros = document.getElementById('admEscalaMembros');
+
+            if (!boxLouvor || !gridChecks) return;
+
+            if (ehDepartamentoLouvor(depto)) {
+                boxLouvor.classList.remove('hidden');
+                if (campoMembros) campoMembros.placeholder = "Até 15 integrantes do Louvor no mesmo dia (separados por vírgula)...";
+
+                const atuaisNorm = extrairNomesDaEscala(campoMembros?.value || '').map(normalizarTextoNome);
+                const membrosDepto = window.integrantesBanco.filter(i => parseInt(i.departamentoId) === parseInt(depto.id));
+
+                gridChecks.innerHTML = '';
+                if (membrosDepto.length === 0) {
+                    gridChecks.innerHTML = '<p class="col-span-2 text-[10px] text-indigo-700">Cadastre integrantes na aba Integrantes ou digite os nomes abaixo (máx. 15).</p>';
+                } else {
+                    membrosDepto.forEach(m => {
+                        const checked = atuaisNorm.includes(normalizarTextoNome(m.nome)) ? 'checked' : '';
+                        const safeNome = m.nome.replace(/'/g, "\\'");
+                        gridChecks.innerHTML += `
+                            <label class="flex items-center space-x-1.5 bg-white border border-indigo-100 rounded-lg px-2 py-1 text-[10px] cursor-pointer">
+                                <input type="checkbox" ${checked} onchange="sincronizarCheckboxLouvor('${safeNome}', this.checked)" class="rounded text-indigo-700">
+                                <span class="truncate font-semibold text-gray-800">${m.nome}</span>
+                            </label>
+                        `;
+                    });
+                }
+                window.atualizarContadorLouvorTexto();
+            } else {
+                boxLouvor.classList.add('hidden');
+                if (campoMembros) campoMembros.placeholder = "Escalados...";
+            }
+        };
+
+        function localizarIntegrantePorNome(nomeBusca, deptoId) {
+            const alvoNorm = normalizarTextoNome(nomeBusca);
+            if (!alvoNorm) return null;
+
+            const candidatos = window.integrantesBanco.filter(i => parseInt(i.departamentoId) === parseInt(deptoId));
+
+            for (const cand of candidatos) {
+                const candNorm = normalizarTextoNome(cand.nome);
+                if (candNorm === alvoNorm || candNorm.includes(alvoNorm) || alvoNorm.includes(candNorm)) {
+                    return cand;
+                }
+            }
+            return null;
+        }
+
+        window.notificarObreirosEscalaWhatsapp = function(escalaId) {
+            const escala = window.escalasBanco.find(e => e.id == escalaId);
+            if (!escala) return alert("Escala não encontrada.");
+            if (!podeAcessarDepartamento(escala.departamentoId)) {
+                return alert("Acesso negado: você só pode notificar integrantes do seu próprio departamento.");
+            }
+
+            const nomesBrutos = extrairNomesDaEscala(escala.membros);
+            const alvos = nomesBrutos.length > 0 ? nomesBrutos : [escala.membros || "Integrante"];
+            const dataFmt = formatarDataExibicao(escala.data);
+            const funcaoTxt = escala.funcao ? `\n*Função:* ${escala.funcao}` : '';
+
+            const filaEnvios = [];
+
+            for (const nomeObreiro of alvos) {
+                const integrante = localizarIntegrantePorNome(nomeObreiro, escala.departamentoId);
+                let foneLimpo = integrante ? formatarTelefoneWhatsappBR(integrante.telefone) : '';
+
+                if (!foneLimpo) {
+                    const digitado = prompt(
+                        `Telefone não encontrado para "${nomeObreiro}" no departamento "${escala.departamentoName || 'Setor'}" (${escala.culto} - ${dataFmt}).\nDigite o celular com DDD (ex: 21999999999) ou deixe em branco para pular:`
+                    );
+                    if (digitado && digitado.trim()) {
+                        foneLimpo = formatarTelefoneWhatsappBR(digitado.trim());
+                        if (integrante) {
+                            integrante.telefone = digitado.trim();
+                        } else {
+                            window.integrantesBanco.push({
+                                id: Date.now() + Math.floor(Math.random() * 1000),
+                                departamentoId: escala.departamentoId,
+                                nome: nomeObreiro,
+                                funcao: escala.funcao || "Integrante",
+                                telefone: digitado.trim()
+                            });
+                        }
+                        salvarTudoNoLocalStorage();
+                        window.renderizarIntegrantes();
+                    }
+                }
+
+                if (foneLimpo) {
+                    const nomeDestino = integrante ? integrante.nome : nomeObreiro;
+                    const msg =
+                        `Olá *${nomeDestino}*! Paz do Senhor.\n` +
+                        `Passando para lembrar da sua escala no departamento *${escala.departamentoName || 'Setor'}*:\n` +
+                        `• *Culto/Evento:* ${escala.culto}\n` +
+                        `• *Data:* ${dataFmt}${funcaoTxt}`;
+                    filaEnvios.push({
+                        nome: nomeDestino,
+                        url: `https://wa.me/${foneLimpo}?text=${encodeURIComponent(msg)}`
+                    });
+                }
+            }
+
+            if (filaEnvios.length === 0) {
+                return alert("Nenhum número de celular disponível para notificar nesta escala.");
+            }
+
+            window.open(filaEnvios[0].url, '_blank');
+
+            for (let idx = 1; idx < filaEnvios.length; idx++) {
+                const prox = filaEnvios[idx];
+                const abrirProximo = confirm(
+                    `WhatsApp aberto para ${filaEnvios[idx - 1].nome} (${idx}/${filaEnvios.length}).\nDeseja abrir agora a notificação para ${prox.nome}?`
+                );
+                if (abrirProximo) {
+                    window.open(prox.url, '_blank');
+                } else {
+                    break;
+                }
+            }
+        };
+
+        window.abrirRepertorioLouvor = function(escalaId) {
+            const escala = window.escalasBanco.find(e => e.id == escalaId);
+            if (!escala) return alert("Escala não encontrada.");
+            if (!podeAcessarDepartamento(escala.departamentoId)) {
+                return alert("Acesso negado: repertório restrito ao departamento.");
+            }
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(escala.departamentoId));
+            if (!ehDepartamentoLouvor(depto)) {
+                return alert("Módulo de repertório disponível apenas para departamentos de Ministério de Louvor.");
+            }
+
+            if (!Array.isArray(escala.musicas)) escala.musicas = [];
+            window.escalaLouvorRepertorioId = escala.id;
+
+            document.getElementById('subtituloRepertorioLouvor').innerText =
+                `${escala.departamentoName} • ${escala.culto} (${formatarDataExibicao(escala.data)})`;
+            document.getElementById('louvorMusicaTitulo').value = '';
+            document.getElementById('louvorMusicaTom').value = '';
+            document.getElementById('louvorMusicaMomento').value = '';
+            document.getElementById('louvorMusicaVideo').value = '';
+            document.getElementById('louvorMusicaLetra').value = '';
+
+            window.renderizarMusicasEscalaLouvor();
+            window.abrirModal('modalRepertorioLouvor');
+        };
+
+        window.adicionarMusicaEscalaLouvor = function() {
+            const escala = window.escalasBanco.find(e => e.id == window.escalaLouvorRepertorioId);
+            if (!escala || !podeAcessarDepartamento(escala.departamentoId)) return;
+
+            const titulo = document.getElementById('louvorMusicaTitulo').value.trim();
+            const tom = document.getElementById('louvorMusicaTom').value.trim();
+            const momento = document.getElementById('louvorMusicaMomento').value.trim();
+            const videoUrl = document.getElementById('louvorMusicaVideo').value.trim();
+            const letra = document.getElementById('louvorMusicaLetra').value.trim();
+
+            if (!titulo) return alert("Informe o nome da música.");
+
+            if (!Array.isArray(escala.musicas)) escala.musicas = [];
+            escala.musicas.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                titulo,
+                tom: tom || "Tom livre",
+                momento: momento || "Ministração",
+                videoUrl,
+                letra
+            });
+
+            salvarTudoNoLocalStorage();
+            document.getElementById('louvorMusicaTitulo').value = '';
+            document.getElementById('louvorMusicaTom').value = '';
+            document.getElementById('louvorMusicaMomento').value = '';
+            document.getElementById('louvorMusicaVideo').value = '';
+            document.getElementById('louvorMusicaLetra').value = '';
+
+            window.renderizarMusicasEscalaLouvor();
+            window.renderizarEscalas();
+        };
+
+        window.moverMusicaLouvor = function(idx, direcao) {
+            const escala = window.escalasBanco.find(e => e.id == window.escalaLouvorRepertorioId);
+            if (!escala || !podeAcessarDepartamento(escala.departamentoId) || !Array.isArray(escala.musicas)) return;
+
+            const novoIdx = idx + direcao;
+            if (novoIdx < 0 || novoIdx >= escala.musicas.length) return;
+
+            const temp = escala.musicas[idx];
+            escala.musicas[idx] = escala.musicas[novoIdx];
+            escala.musicas[novoIdx] = temp;
+
+            salvarTudoNoLocalStorage();
+            window.renderizarMusicasEscalaLouvor();
+            window.renderizarEscalas();
+        };
+
+        window.removerMusicaLouvor = function(idx) {
+            const escala = window.escalasBanco.find(e => e.id == window.escalaLouvorRepertorioId);
+            if (!escala || !podeAcessarDepartamento(escala.departamentoId) || !Array.isArray(escala.musicas)) return;
+
+            escala.musicas.splice(idx, 1);
+            salvarTudoNoLocalStorage();
+            window.renderizarMusicasEscalaLouvor();
+            window.renderizarEscalas();
+        };
+
+        window.renderizarMusicasEscalaLouvor = function() {
+            const lista = document.getElementById('listaMusicasEscalaLouvor');
+            const badge = document.getElementById('contadorMusicasLouvor');
+            const escala = window.escalasBanco.find(e => e.id == window.escalaLouvorRepertorioId);
+
+            if (!lista || !escala) return;
+            const musicas = Array.isArray(escala.musicas) ? escala.musicas : [];
+            if (badge) badge.innerText = `${musicas.length} ${musicas.length === 1 ? 'música' : 'músicas'}`;
+
+            if (musicas.length === 0) {
+                lista.innerHTML = '<p class="text-gray-400 italic">Nenhuma música adicionada nesta escala ainda.</p>';
+                return;
+            }
+
+            lista.innerHTML = '';
+            musicas.forEach((m, idx) => {
+                const videoBtn = m.videoUrl
+                    ? `<a href="${m.videoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-[11px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg hover:bg-red-100"><i class="fa-brands fa-youtube mr-1"></i> Assistir Vídeo</a>`
+                    : `<span class="text-[10px] text-gray-400">Sem vídeo</span>`;
+
+                const letraBloco = m.letra
+                    ? `<pre class="whitespace-pre-wrap font-sans text-[11px] text-gray-700 bg-gray-50 border rounded-xl p-2 mt-1.5">${m.letra}</pre>`
+                    : `<p class="text-[10px] text-gray-400 italic mt-1">Sem letra cadastrada.</p>`;
+
+                lista.innerHTML += `
+                    <div class="bg-white border border-indigo-100 rounded-2xl p-3 space-y-1.5 shadow-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">#${idx + 1} • ${m.momento} • Tom: ${m.tom}</span>
+                                <h5 class="font-bold text-sm text-gray-900 mt-1">${m.titulo}</h5>
+                            </div>
+                            <div class="flex items-center space-x-1">
+                                <button type="button" onclick="moverMusicaLouvor(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-30 font-bold cursor-pointer" title="Subir ordem"><i class="fa-solid fa-arrow-up"></i></button>
+                                <button type="button" onclick="moverMusicaLouvor(${idx}, 1)" ${idx === musicas.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 disabled:opacity-30 font-bold cursor-pointer" title="Descer ordem"><i class="fa-solid fa-arrow-down"></i></button>
+                                <button type="button" onclick="removerMusicaLouvor(${idx})" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 cursor-pointer" title="Remover"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                        <div>${videoBtn}</div>
+                        ${letraBloco}
+                    </div>
+                `;
+            });
+        };
+
+        window.sincronizarDataCalendarioAnuncio = function(valorIso) {
+            if (!valorIso) return;
+            document.getElementById('admAnuncioData').value = formatarDataExibicao(valorIso);
+        };
+
+        window.limparDataAnuncio = function() {
+            document.getElementById('admAnuncioData').value = '';
+            document.getElementById('admAnuncioSeletorData').value = '';
+        };
+
+        let eventoCheckoutAtual = null;
+        let qtdVagasCheckout = 1;
+
+        async function carregarPalavraPastoralDiariaAPI() {
+            const txtEl = document.getElementById('textoDevocionalInicio');
+            const refEl = document.getElementById('refDevocionalInicio');
+            try {
+                const res = await fetch('https://bible-api.com/?random=verse&translation=almeida');
+                const data = await res.json();
+                if (data && data.text) {
+                    txtEl.innerText = `"${data.text.trim()}"`;
+                    refEl.innerText = `— ${data.reference}`;
+                    return;
+                }
+            } catch(e) {}
+            txtEl.innerText = `"O Senhor é o meu pastor; nada me faltará."`;
+            refEl.innerText = `— Salmos 23:1`;
+        }
+
+        window.abrirModalRecuperacaoSenha = function() {
+            window.abrirModal('modalRecuperacaoSenha');
+        };
+
+        window.enviarRecuperacaoSenha = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('recupEmail').value.trim();
+            if (!email) return alert("Digite um e-mail válido.");
+            alert(`Instruções de redefinição de senha enviadas para: ${email}`);
+            document.getElementById('recupEmail').value = '';
+            window.fecharModal('modalRecuperacaoSenha');
+        };
+
+        window.autenticarGoogle = function() {
+            window.tipoUsuario = "Membro";
+            window.dadosUsuarioAtivo = { nome: "Membro Google", email: "membro@gmail.com", cargo: "Membro" };
+            window.verificarDepartamentoIntegrante();
+            window.inicializarFluxoApp();
+        };
+
+        window.autenticarConvidado = function() {
+            window.tipoUsuario = "Membro";
+            window.dadosUsuarioAtivo = { nome: "Visitante", email: "visitante@manancial.com", cargo: "Membro" };
+            window.verificarDepartamentoIntegrante();
+            window.inicializarFluxoApp();
+        };
+
+        window.entrarComoAdmDireto = function() {
+            window.tipoUsuario = "Pastor";
+            window.deptoAtivoId = null;
+            window.deptoAtivoNome = "";
+            window.dadosUsuarioAtivo = { nome: "Pr. Gestor Geral", email: "admin@manancial.com", cargo: "Pastor" };
+            window.verificarDepartamentoIntegrante();
+            window.inicializarFluxoApp();
+        };
+
+        window.executarLogin = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const senha = document.getElementById('loginSenha').value;
+
+            if (email.includes('admin') || email.includes('pastor') || email.includes('gestao')) {
+                window.tipoUsuario = "Pastor";
+                window.deptoAtivoId = null;
+                window.deptoAtivoNome = "";
+                window.dadosUsuarioAtivo = { nome: "Pastor / Gestor Geral", email, cargo: "Pastor" };
+            } else {
+                const depto = window.departamentosBanco.find(d => d.email.toLowerCase() === email && d.senha === senha);
+                if (depto) {
+                    window.tipoUsuario = "Lider";
+                    window.deptoAtivoId = depto.id;
+                    window.deptoAtivoNome = depto.nome;
+                    window.dadosUsuarioAtivo = { nome: depto.lider, email, cargo: `Líder: ${depto.nome}` };
+                } else {
+                    window.tipoUsuario = "Membro";
+                    window.deptoAtivoId = null;
+                    window.deptoAtivoNome = "";
+                    window.dadosUsuarioAtivo = { nome: email.split('@')[0], email, cargo: "Membro" };
+                }
+            }
+            window.verificarDepartamentoIntegrante();
+            window.inicializarFluxoApp();
+        };
+
+        window.verificarDepartamentoIntegrante = function() {
+            const integrant = window.integrantesBanco.find(i => i.nome.toLowerCase() === window.dadosUsuarioAtivo.nome.toLowerCase() || (window.dadosUsuarioAtivo.email && i.telefone && window.dadosUsuarioAtivo.email.includes(i.telefone)));
+            if (integrant) {
+                const depto = window.departamentosBanco.find(d => d.id === integrant.departamentoId);
+                if (depto) {
+                    window.usuarioDeptoId = depto.id;
+                    window.usuarioDeptoNome = depto.nome;
+                    return;
+                }
+            }
+            if (window.tipoUsuario === 'Lider' && window.deptoAtivoId) {
+                window.usuarioDeptoId = window.deptoAtivoId;
+                window.usuarioDeptoNome = window.deptoAtivoNome;
+                return;
+            }
+            window.usuarioDeptoId = null;
+            window.usuarioDeptoNome = null;
+        };
+
+        window.inicializarFluxoApp = function() {
+            document.getElementById('telaAutenticacao').classList.add('hidden');
+            const app = document.getElementById('appPrincipal');
+            app.classList.remove('hidden');
+            app.classList.add('flex');
+
+            aplicarTamanhoFonteGlobal(tamanhoFontePixels);
+            document.getElementById('tagFuncaoUsuario').innerText = window.dadosUsuarioAtivo.cargo;
+            document.getElementById('txtNomePerfil').innerText = window.dadosUsuarioAtivo.nome;
+            document.getElementById('txtFuncaoPerfilTexto').innerText = window.dadosUsuarioAtivo.cargo;
+
+            const btnAdm = document.getElementById('btnEngrenagemAdm');
+            if (window.tipoUsuario === 'Pastor' || window.tipoUsuario === 'Lider') {
+                btnAdm.classList.remove('hidden');
+            } else {
+                btnAdm.classList.add('hidden');
+            }
+
+            const boxMeuDepto = document.getElementById('boxMeuDepartamentoInicio');
+            if (window.usuarioDeptoId) {
+                boxMeuDepto.classList.remove('hidden');
+                document.getElementById('nomeMeuDeptoInicio').innerText = `Setor: ${window.usuarioDeptoNome}`;
+            } else {
+                boxMeuDepto.classList.add('hidden');
+            }
+
+            window.popularSelectsDepartamentos();
+            window.renderizarEscalas();
+            window.renderizarAgenda();
+            window.renderizarAnuncios();
+            window.renderizarIntegrantes();
+            window.renderizarDepartamentos();
+            window.renderizarPedidos();
+            window.renderizarMural();
+            window.renderizarInscricoes();
+            carregarPalavraPastoralDiariaAPI();
+            window.alternarAbas('inicio');
+        };
+
+        window.abrirMeuDepartamentoApp = function() {
+            if (window.usuarioDeptoId) {
+                window.abrirDetalhesDepartamento(window.usuarioDeptoId);
+            } else {
+                alert("Você não está vinculado a nenhum departamento no momento.");
+            }
+        };
+
+        window.popularSelectsDepartamentos = function() {
+            const selectAlvo = document.getElementById('admReuniaoDeptoAlvo');
+            const selectEscala = document.getElementById('admEscalaDeptoSelect');
+            const selectIntegrante = document.getElementById('admIntegranteDeptoSelect');
+            const titEscala = document.getElementById('tituloFormEscalaAdm');
+            const titIntegrante = document.getElementById('tituloFormIntegranteAdm');
+            
+            if (selectAlvo) {
+                selectAlvo.innerHTML = '<option value="todos">👥 Todos os Departamentos (Geral)</option>';
+                window.departamentosBanco.forEach(d => {
+                    selectAlvo.innerHTML += `<option value="${d.id}">${d.nome}</option>`;
+                });
+            }
+            if (selectEscala) {
+                selectEscala.innerHTML = '';
+                const deptos = window.tipoUsuario === 'Lider'
+                    ? window.departamentosBanco.filter(d => parseInt(d.id) === parseInt(window.deptoAtivoId))
+                    : window.departamentosBanco;
+                deptos.forEach(d => {
+                    const tag = ehDepartamentoLouvor(d) ? ' (Louvor - até 15/dia)' : '';
+                    selectEscala.innerHTML += `<option value="${d.id}">${d.nome}${tag}</option>`;
+                });
+                if (window.tipoUsuario === 'Lider') {
+                    selectEscala.disabled = true;
+                    if (titEscala) titEscala.innerText = `Cadastrar Escala (${window.deptoAtivoNome || 'Meu Setor'})`;
+                } else {
+                    selectEscala.disabled = false;
+                    if (titEscala) titEscala.innerText = "Cadastrar Escala";
+                }
+            }
+            if (selectIntegrante) {
+                selectIntegrante.innerHTML = '';
+                const deptos = window.tipoUsuario === 'Lider'
+                    ? window.departamentosBanco.filter(d => parseInt(d.id) === parseInt(window.deptoAtivoId))
+                    : window.departamentosBanco;
+                deptos.forEach(d => {
+                    selectIntegrante.innerHTML += `<option value="${d.id}">${d.nome} (Líder: ${d.lider})</option>`;
+                });
+                if (window.tipoUsuario === 'Lider') {
+                    selectIntegrante.disabled = true;
+                    if (titIntegrante) titIntegrante.innerText = `Adicionar Integrante (${window.deptoAtivoNome || 'Meu Setor'})`;
+                } else {
+                    selectIntegrante.disabled = false;
+                    if (titIntegrante) titIntegrante.innerText = "Adicionar Integrante à Equipe";
+                }
+            }
+
+            window.atualizarControlesEscalaLouvor();
+        };
+
+        window.aplicarPermissoesPainelAdm = function() {
+            const ehLider = window.tipoUsuario === 'Lider';
+            const gridCards = document.getElementById('containerCardsAdmMaster');
+            const idsRestritos = ['admAnuncios', 'admMural', 'admAgenda', 'admDeptos'];
+
+            idsRestritos.forEach(id => {
+                const card = document.getElementById('cardBtn-' + id);
+                const content = document.getElementById(id);
+                if (ehLider) {
+                    if (card) card.remove();
+                    if (content) content.remove();
+                } else {
+                    if (card) card.classList.remove('hidden');
+                    if (content) content.classList.add('hidden');
+                }
+            });
+
+            if (gridCards) {
+                gridCards.classList.remove('grid-cols-3', 'grid-cols-2');
+                gridCards.classList.add(ehLider ? 'grid-cols-2' : 'grid-cols-3');
+            }
+
+            if (ehLider) {
+                document.getElementById('subtituloAcessoAdm').innerText = `Líder: ${window.deptoAtivoNome || 'Departamento'}`;
+                window.alternarAbasAdm('admEscalas');
+            } else {
+                document.getElementById('subtituloAcessoAdm').innerText = 'Controle Geral Pastoral';
+                window.renderizarSolicitacoesPastor();
+                window.alternarAbasAdm('admAnuncios');
+            }
+        };
+
+        window.abrirDetalhesDepartamento = function(deptoId) {
+            if (!podeAcessarDepartamento(deptoId)) {
+                return alert("Acesso negado: você só pode acessar os dados do seu próprio departamento.");
+            }
+
+            window.deptoSelecionadoDetalheId = deptoId;
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(deptoId));
+            if (!depto) return;
+
+            window.fecharModal('modalAdm');
+
+            document.getElementById('detalheDeptoTitulo').innerText = depto.nome;
+            document.getElementById('detalheDeptoLider').innerText = `Líder: ${depto.lider} (${depto.email})`;
+            
+            const boxLider = document.getElementById('boxSolicitarReuniaoLider');
+            const boxGerarEscala = document.getElementById('boxGerarEscalaDeptoAdm');
+
+            if (window.tipoUsuario === 'Lider' && parseInt(window.deptoAtivoId) === parseInt(deptoId)) {
+                boxLider.classList.remove('hidden');
+                boxGerarEscala.classList.remove('hidden');
+            } else {
+                boxLider.classList.add('hidden');
+                boxGerarEscala.classList.add('hidden');
+            }
+
+            document.getElementById('deptoEscalaData').value = '';
+            document.getElementById('deptoEscalaCulto').value = '';
+            document.getElementById('deptoEscalaMembros').value = '';
+            document.getElementById('solicReuniaoData').value = '';
+            document.getElementById('solicReuniaoTema').value = '';
+
+            window.renderizarMiniCalendarioDepto();
+            window.renderizarConvocaçõesPastorDepto(deptoId);
+            window.renderizarRegistrosInternosDepto();
+            window.abrirModal('modalDetalheDepartamento');
+        };
+
+        window.renderizarConvocaçõesPastorDepto = function(deptoId) {
+            const container = document.getElementById('listaConvocaçõesPastorDepto');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const reunioesDoSetor = window.agendaRotineira.filter(r => parseInt(r.departamentoId) === parseInt(deptoId) || r.departamentoId === 'todos');
+            reunioesDoSetor.forEach(r => {
+                container.innerHTML += `
+                    <div class="bg-white p-2.5 rounded-xl border border-amber-200 flex justify-between items-center text-xs">
+                        <div>
+                            <b class="text-amber-900 block"><i class="fa-solid fa-calendar-check mr-1"></i> ${r.nome}</b>
+                            <span class="text-gray-600 text-[10px]"><b>Data:</b> ${formatarDataExibicao(r.dia)} às ${r.hora} | ${r.descricao}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (reunioesDoSetor.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 italic">Nenhuma comunicação ou reunião para este setor no momento.</p>';
+            }
+        };
+
+        window.enviarSolicitacaoReuniaoPastor = function() {
+            if (!podeAcessarDepartamento(window.deptoSelecionadoDetalheId)) {
+                return alert("Acesso negado.");
+            }
+            const data = document.getElementById('solicReuniaoData').value;
+            const tema = document.getElementById('solicReuniaoTema').value.trim();
+            if (!data || !tema) return alert("Preencha a data sugerida e o tema da reunião.");
+
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(window.deptoSelecionadoDetalheId));
+            window.solicitacoesReuniaoPastor.unshift({
+                id: Date.now(),
+                departamentoId: window.deptoSelecionadoDetalheId,
+                departamentoNome: depto ? depto.nome : "Setor",
+                solicitante: depto ? depto.lider : "Líder",
+                dataSugerida: data,
+                tema,
+                status: 'pendente'
+            });
+
+            salvarTudoNoLocalStorage();
+            document.getElementById('solicReuniaoData').value = '';
+            document.getElementById('solicReuniaoTema').value = '';
+            alert("Solicitação de reunião enviada com sucesso ao Pastor!");
+            window.fecharModal('modalDetalheDepartamento');
+        };
+
+        window.renderizarSolicitacoesPastor = function() {
+            const box = document.getElementById('boxSolicitacoesReuniaoPastor');
+            const lista = document.getElementById('listaSolicitacoesPastor');
+            if (!box || !lista) return;
+
+            if (window.tipoUsuario !== 'Pastor') {
+                box.classList.add('hidden');
+                return;
+            }
+
+            lista.innerHTML = '';
+            const pendentes = window.solicitacoesReuniaoPastor.filter(s => s.status === 'pendente');
+
+            if (pendentes.length > 0) {
+                box.classList.remove('hidden');
+                pendentes.forEach(s => {
+                    lista.innerHTML += `
+                        <div class="bg-white p-3 border border-amber-200 rounded-xl space-y-2 text-xs">
+                            <div>
+                                <b class="text-amber-900 block">${s.departamentoNome} (${s.solicitante})</b>
+                                <span class="text-gray-700"><b>Tema:</b> ${s.tema}</span>
+                                <span class="text-gray-500 block text-[11px]"><b>Data Sugerida:</b> ${formatarDataExibicao(s.dataSugerida)}</span>
+                            </div>
+                            <div class="flex space-x-2 pt-1">
+                                <button type="button" onclick="aceitarSolicitacaoReuniao(${s.id})" class="flex-1 bg-emerald-600 text-white font-bold py-1.5 rounded-lg cursor-pointer">Aceitar Data</button>
+                                <button type="button" onclick="sugerirNovaDataReuniao(${s.id})" class="flex-1 bg-amber-500 text-white font-bold py-1.5 rounded-lg cursor-pointer">Sugerir Nova Data</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                box.classList.add('hidden');
+            }
+        };
+
+        window.aceitarSolicitacaoReuniao = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const solic = window.solicitacoesReuniaoPastor.find(s => s.id === id);
+            if (!solic) return;
+
+            solic.status = 'aceito';
+            window.agendaRotineira.unshift({
+                id: Date.now(),
+                departamentoId: solic.departamentoId,
+                dia: solic.dataSugerida,
+                hora: "19:30h",
+                nome: `Reunião Pastoral: ${solic.departamentoNome}`,
+                descricao: `Tema: ${solic.tema}`
+            });
+
+            salvarTudoNoLocalStorage();
+            window.renderizarSolicitacoesPastor();
+            window.renderizarAgenda();
+            alert("Reunião aceita e adicionada à agenda oficial!");
+        };
+
+        window.sugerirNovaDataReuniao = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const novaData = prompt("Digite a nova data sugerida (AAAA-MM-DD ou formato livre):");
+            if (!novaData) return;
+
+            const solic = window.solicitacoesReuniaoPastor.find(s => s.id === id);
+            if (!solic) return;
+
+            solic.dataSugerida = novaData + " (Nova data proposta pelo Pastor)";
+            salvarTudoNoLocalStorage();
+            window.renderizarSolicitacoesPastor();
+            alert("Nova data enviada ao líder do departamento!");
+        };
+
+        window.renderizarMiniCalendarioDepto = function() {
+            const grid = document.getElementById('gridMiniCalendarioDepto');
+            if (!grid) return;
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 30; i++) {
+                const temReuniao = window.agendaRotineira.some(r => parseInt(r.departamentoId) === parseInt(window.deptoSelecionadoDetalheId));
+                const bgClass = (i === 10 || temReuniao && i % 7 === 0) ? 'bg-[#0f5499] text-white font-bold rounded-full' : 'bg-white text-gray-700 hover:bg-gray-100 rounded';
+                grid.innerHTML += `<div class="py-1 text-[11px] ${bgClass} cursor-pointer">${i}</div>`;
+            }
+        };
+
+        window.salvarEscalaDepartamento = function() {
+            const deptoId = window.deptoSelecionadoDetalheId;
+            if (!podeAcessarDepartamento(deptoId)) {
+                return alert("Acesso negado: você só pode criar escalas no seu próprio departamento.");
+            }
+            const data = document.getElementById('deptoEscalaData').value;
+            const culto = document.getElementById('deptoEscalaCulto').value.trim();
+            const membros = document.getElementById('deptoEscalaMembros').value.trim();
+            if (!data || !culto || !membros) return alert("Preencha todos os campos da escala.");
+
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(deptoId));
+            if (ehDepartamentoLouvor(depto) && extrairNomesDaEscala(membros).length > 15) {
+                return alert("No departamento de Ministério de Louvor, o limite é de até 15 pessoas escaladas no mesmo dia.");
+            }
+
+            window.escalasBanco.unshift({
+                id: Date.now(),
+                departamentoId: deptoId,
+                departamentoName: depto ? depto.nome : "Setor",
+                culto,
+                data,
+                membros,
+                funcao: "Geral",
+                musicas: []
+            });
+            salvarTudoNoLocalStorage();
+            window.renderizarEscalas();
+            window.renderizarRegistrosInternosDepto();
+            
+            document.getElementById('deptoEscalaData').value = '';
+            document.getElementById('deptoEscalaCulto').value = '';
+            document.getElementById('deptoEscalaMembros').value = '';
+            alert("Escala do departamento gerada com sucesso!");
+        };
+
+        window.renderizarRegistrosInternosDepto = function() {
+            const lista = document.getElementById('listaRegistrosInternosDepto');
+            if (!lista) return;
+            lista.innerHTML = '';
+
+            if (!podeAcessarDepartamento(window.deptoSelecionadoDetalheId)) {
+                lista.innerHTML = '<p class="text-red-500 font-bold">Acesso restrito a outro departamento.</p>';
+                return;
+            }
+
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(window.deptoSelecionadoDetalheId));
+            const ehLouvor = ehDepartamentoLouvor(depto);
+            const esc = window.escalasBanco.filter(e => parseInt(e.departamentoId) === parseInt(window.deptoSelecionadoDetalheId));
+            const integrs = window.integrantesBanco.filter(i => parseInt(i.departamentoId) === parseInt(window.deptoSelecionadoDetalheId));
+
+            esc.forEach(e => {
+                const qtdMusicas = Array.isArray(e.musicas) ? e.musicas.length : 0;
+                const btnLouvorHtml = ehLouvor
+                    ? `<button type="button" onclick="abrirRepertorioLouvor(${e.id})" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] cursor-pointer flex items-center justify-center"><i class="fa-solid fa-music mr-1.5"></i> Músicas & Ordem (${qtdMusicas})</button>`
+                    : '';
+
+                lista.innerHTML += `
+                    <div class="bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <span><b>Escala:</b> ${e.culto} (${formatarDataExibicao(e.data)}) — ${e.membros}</span>
+                        </div>
+                        ${btnLouvorHtml}
+                        <button type="button" onclick="notificarObreirosEscalaWhatsapp(${e.id})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] cursor-pointer flex items-center justify-center">
+                            <i class="fa-brands fa-whatsapp mr-1.5 text-sm"></i> Notificar no WhatsApp
+                        </button>
+                    </div>
+                `;
+            });
+            integrs.forEach(i => {
+                lista.innerHTML += `<div class="bg-blue-50/60 p-2 rounded-xl border border-blue-100 flex justify-between items-center"><span><b>Integrante:</b> ${i.nome} (${i.funcao}) • ${i.telefone || 'Sem fone'}</span></div>`;
+            });
+
+            if (esc.length === 0 && integrs.length === 0) {
+                lista.innerHTML = '<p class="text-gray-400">Nenhum registro gerado neste departamento ainda.</p>';
+            }
+        };
+
+        window.salvarOuAtualizarAnuncioAdm = function() {
+            if (window.tipoUsuario !== 'Pastor') return alert("Acesso restrito ao ADM Geral.");
+
+            const editId = document.getElementById('admAnuncioEditId').value;
+            const titulo = document.getElementById('admAnuncioTitulo').value.trim();
+            const categoria = document.getElementById('admAnuncioCategoria').value.trim() || "Aviso Oficial";
+            const dataDigitada = document.getElementById('admAnuncioData').value.trim();
+            const data = dataDigitada ? dataDigitada : "Sem data definida";
+            let imagem = document.getElementById('admAnuncioImagemBase64').value.trim();
+            const descricao = document.getElementById('admAnuncioDescricao').value.trim();
+
+            if (!titulo || !descricao) return alert("Preencha o título e a descrição.");
+
+            const fileInput = document.getElementById('admAnuncioArquivoImg');
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagem = e.target.result;
+                    processarGravacaoAnuncio(editId, titulo, categoria, data, imagem, descricao);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                if (!imagem) {
+                    imagem = "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=600";
+                }
+                processarGravacaoAnuncio(editId, titulo, categoria, data, imagem, descricao);
+            }
+        };
+
+        function processarGravacaoAnuncio(editId, titulo, categoria, data, imagem, descricao) {
+            if (editId) {
+                const an = window.anunciosOficiais.find(a => a.id == editId);
+                if (an) {
+                    an.titulo = titulo;
+                    an.categoria = categoria;
+                    an.data = data;
+                    an.imagem = imagem;
+                    an.descricao = descricao;
+                    alert("Anúncio atualizado com sucesso!");
+                }
+            } else {
+                window.anunciosOficiais.unshift({
+                    id: Date.now(),
+                    titulo,
+                    categoria,
+                    data,
+                    imagem,
+                    descricao
+                });
+                alert("Anúncio publicado com sucesso!");
+            }
+
+            cancelarEdicaoAnuncio();
+            salvarTudoNoLocalStorage();
+            window.renderizarAnuncios();
+            window.renderizarAgenda();
+        }
+
+        window.prepararEdicaoAnuncio = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const an = window.anunciosOficiais.find(a => a.id == id);
+            if (!an) return;
+            document.getElementById('admAnuncioEditId').value = an.id;
+            document.getElementById('admAnuncioTitulo').value = an.titulo;
+            document.getElementById('admAnuncioCategoria').value = an.categoria;
+            const dataAtual = (!an.data || an.data === "Sem data definida") ? "" : formatarDataExibicao(an.data);
+            document.getElementById('admAnuncioData').value = dataAtual;
+            document.getElementById('admAnuncioSeletorData').value = /^\d{4}-\d{2}-\d{2}$/.test(an.data) ? an.data : "";
+            document.getElementById('admAnuncioImagemBase64').value = an.imagem;
+            document.getElementById('admAnuncioDescricao').value = an.descricao;
+            document.getElementById('admAnuncioArquivoImg').value = '';
+
+            document.getElementById('tituloFormAnuncio').innerText = `Editar Anúncio: ${an.titulo}`;
+            document.getElementById('btnSalvarAnuncio').innerText = "Atualizar Anúncio";
+            document.getElementById('btnSalvarAnuncio').className = "flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarAnuncio').classList.remove('hidden');
+        };
+
+        window.cancelarEdicaoAnuncio = function() {
+            const elEdit = document.getElementById('admAnuncioEditId');
+            if (!elEdit) return;
+            elEdit.value = "";
+            document.getElementById('admAnuncioTitulo').value = "";
+            document.getElementById('admAnuncioCategoria').value = "";
+            document.getElementById('admAnuncioData').value = "";
+            document.getElementById('admAnuncioSeletorData').value = "";
+            document.getElementById('admAnuncioImagemBase64').value = "";
+            document.getElementById('admAnuncioArquivoImg').value = "";
+            document.getElementById('admAnuncioDescricao').value = "";
+
+            document.getElementById('tituloFormAnuncio').innerText = "Cadastrar Novo Anúncio";
+            document.getElementById('btnSalvarAnuncio').innerText = "Publicar Anúncio";
+            document.getElementById('btnSalvarAnuncio').className = "flex-1 bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarAnuncio').classList.add('hidden');
+        };
+
+        window.salvarNovoEventoMural = function() {
+            if (window.tipoUsuario !== 'Pastor') return alert("Acesso restrito ao ADM Geral.");
+
+            const titulo = document.getElementById('admMuralTitulo').value.trim();
+            const valor = parseFloat(document.getElementById('admMuralValor').value) || 0;
+            const vagas = parseInt(document.getElementById('admMuralVagas').value) || 30;
+            const descricao = document.getElementById('admMuralDescricao').value.trim();
+            if (!titulo) return alert("Preencha o título do evento.");
+
+            window.muralEventos.unshift({
+                id: Date.now(),
+                titulo,
+                imagem: document.getElementById('admMuralImagem').value.trim() || "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=600",
+                descricao,
+                valor,
+                vagasRestantes: vagas
+            });
+            salvarTudoNoLocalStorage();
+            window.renderizarMural();
+            alert("Evento do mural cadastrado!");
+        };
+
+        window.salvarOuAtualizarAgendaAdm = function() {
+            if (window.tipoUsuario !== 'Pastor') return alert("Acesso restrito ao ADM Geral.");
+
+            const editId = document.getElementById('admAgendaEditId').value;
+            const deptoAlvo = document.getElementById('admReuniaoDeptoAlvo').value;
+            const dia = document.getElementById('admAgendaData').value.trim();
+            const hora = document.getElementById('admAgendaHora').value.trim() || "19:30h";
+            const nome = document.getElementById('admAgendaNome').value.trim();
+            const descricao = document.getElementById('admAgendaDescricao').value.trim();
+
+            if (!dia || !nome) return alert("Preencha a data e o nome da reunião ou atividade.");
+
+            let deptoIdFinal = deptoAlvo === 'todos' ? 'todos' : parseInt(deptoAlvo);
+            let prefixo = deptoAlvo === 'todos' ? "[Geral / Todos] " : `[${window.departamentosBanco.find(d => d.id == deptoAlvo)?.nome || 'Setor'}] `;
+            let nomeFinal = nome.startsWith('[') ? nome : (prefixo + nome);
+
+            if (editId) {
+                const item = window.agendaRotineira.find(i => i.id == editId);
+                if (item) {
+                    item.departamentoId = deptoIdFinal;
+                    item.dia = dia;
+                    item.hora = hora;
+                    item.nome = nomeFinal;
+                    item.descricao = descricao;
+                    alert("Reunião / Atividade atualizada com sucesso!");
+                }
+            } else {
+                window.agendaRotineira.unshift({
+                    id: Date.now(),
+                    departamentoId: deptoIdFinal,
+                    dia,
+                    hora,
+                    nome: nomeFinal,
+                    descricao
+                });
+                alert("Reunião ou atividade publicada na agenda!");
+            }
+
+            cancelarEdicaoAgenda();
+            salvarTudoNoLocalStorage();
+            window.renderizarAgenda();
+        };
+
+        window.prepararEdicaoAgenda = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const item = window.agendaRotineira.find(i => i.id == id);
+            if (!item) return;
+
+            document.getElementById('admAgendaEditId').value = item.id;
+            document.getElementById('admReuniaoDeptoAlvo').value = item.departamentoId;
+            document.getElementById('admAgendaData').value = item.dia;
+            document.getElementById('admAgendaHora').value = item.hora;
+            document.getElementById('admAgendaNome').value = item.nome;
+            document.getElementById('admAgendaDescricao').value = item.descricao || '';
+
+            document.getElementById('tituloFormAgenda').innerText = `Editar Atividade: ${item.nome}`;
+            document.getElementById('btnSalvarAgenda').innerText = "Atualizar Reunião / Atividade";
+            document.getElementById('btnSalvarAgenda').className = "flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarAgenda').classList.remove('hidden');
+        };
+
+        window.cancelarEdicaoAgenda = function() {
+            const elEdit = document.getElementById('admAgendaEditId');
+            if (!elEdit) return;
+            elEdit.value = "";
+            document.getElementById('admAgendaData').value = "";
+            document.getElementById('admAgendaHora').value = "";
+            document.getElementById('admAgendaNome').value = "";
+            document.getElementById('admAgendaDescricao').value = "";
+
+            document.getElementById('tituloFormAgenda').innerText = "Cadastrar Reunião ou Atividade na Agenda";
+            document.getElementById('btnSalvarAgenda').innerText = "Publicar Reunião / Atividade";
+            document.getElementById('btnSalvarAgenda').className = "flex-1 bg-[#0f5499] text-white font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarAgenda').classList.add('hidden');
+        };
+
+        window.salvarNovaEscala = function() {
+            const deptoId = obterDepartamentoAlvoOperacao('admEscalaDeptoSelect');
+            if (!podeAcessarDepartamento(deptoId)) {
+                return alert("Acesso negado: você só pode criar escalas para o seu próprio departamento.");
+            }
+
+            const data = document.getElementById('admEscalaData').value;
+            const culto = document.getElementById('admEscalaCulto').value.trim();
+            const membros = document.getElementById('admEscalaMembros').value.trim();
+            if (!data || !culto || !membros) return alert("Preencha data, culto e integrantes escalados.");
+
+            const depto = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(deptoId));
+            const ehLouvor = ehDepartamentoLouvor(depto);
+            const qtdMembros = extrairNomesDaEscala(membros).length;
+
+            if (ehLouvor && qtdMembros > 15) {
+                return alert("No Ministério de Louvor, você pode escalar no máximo 15 pessoas no mesmo dia.");
+            }
+
+            const novaEscala = {
+                id: Date.now(),
+                departamentoId: parseInt(deptoId),
+                departamentoName: depto ? depto.nome : (window.deptoAtivoNome || "Setor"),
+                culto,
+                data,
+                membros,
+                funcao: document.getElementById('admEscalaFuncao').value.trim(),
+                musicas: []
+            };
+
+            window.escalasBanco.unshift(novaEscala);
+            salvarTudoNoLocalStorage();
+            window.renderizarEscalas();
+            window.renderizarAgenda();
+            
+            document.getElementById('admEscalaData').value = '';
+            document.getElementById('admEscalaCulto').value = '';
+            document.getElementById('admEscalaMembros').value = '';
+            document.getElementById('admEscalaFuncao').value = '';
+            window.atualizarControlesEscalaLouvor();
+
+            if (ehLouvor && confirm("Escala de Louvor salva! Deseja cadastrar e ordenar as músicas agora?")) {
+                window.abrirRepertorioLouvor(novaEscala.id);
+            } else {
+                alert("Escala publicada com sucesso!");
+            }
+        };
+
+        window.salvarNovoIntegrante = function() {
+            const nome = document.getElementById('admIntegranteNome').value.trim();
+            const funcao = document.getElementById('admIntegranteFuncao').value.trim();
+            const fone = document.getElementById('admIntegranteFone').value.trim();
+            if (!nome) return alert("Informe o nome do integrante.");
+
+            const deptoId = obterDepartamentoAlvoOperacao('admIntegranteDeptoSelect');
+            if (!podeAcessarDepartamento(deptoId)) {
+                return alert("Acesso negado: você só pode cadastrar integrantes no seu próprio departamento.");
+            }
+            
+            window.integrantesBanco.push({
+                id: Date.now(),
+                departamentoId: parseInt(deptoId),
+                nome,
+                funcao: funcao || "Integrante",
+                telefone: fone
+            });
+            salvarTudoNoLocalStorage();
+            window.renderizarIntegrantes();
+            window.atualizarControlesEscalaLouvor();
+            
+            document.getElementById('admIntegranteNome').value = '';
+            document.getElementById('admIntegranteFuncao').value = '';
+            document.getElementById('admIntegranteFone').value = '';
+            alert("Integrante adicionado com sucesso!");
+        };
+
+        window.renderizarIntegrantes = function() {
+            const lista = document.getElementById('admListaIntegrantesGeral');
+            if (!lista) return;
+            lista.innerHTML = '';
+
+            let filtrados = [];
+            if (window.tipoUsuario === 'Pastor') {
+                filtrados = window.integrantesBanco;
+            } else if (window.tipoUsuario === 'Lider') {
+                filtrados = window.integrantesBanco.filter(i => parseInt(i.departamentoId) === parseInt(window.deptoAtivoId));
+            }
+
+            if (filtrados.length === 0) { 
+                lista.innerHTML = '<p class="text-gray-400">Nenhum integrante cadastrado no seu departamento.</p>'; 
+                return; 
+            }
+
+            filtrados.forEach(ig => {
+                const deptoObj = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(ig.departamentoId));
+                const nomeDepto = deptoObj ? deptoObj.nome : "Setor";
+
+                lista.innerHTML += `
+                    <div class="bg-white p-2.5 border rounded-xl flex justify-between items-center text-xs">
+                        <div>
+                            <b class="text-[#0f5499] block text-sm">${ig.nome}</b>
+                            <span class="text-gray-700 font-bold">${ig.funcao}</span>
+                            <span class="text-gray-400 text-[10px] block">Setor: ${nomeDepto} • ${ig.telefone || 'Sem telefone'}</span>
+                        </div>
+                        <button type="button" onclick="excluirIntegrante(${ig.id})" class="text-red-500 p-1.5 cursor-pointer hover:bg-red-50 rounded-lg" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                `;
+            });
+        };
+
+        window.excluirIntegrante = function(id) {
+            const ig = window.integrantesBanco.find(i => i.id == id);
+            if (!ig || !podeAcessarDepartamento(ig.departamentoId)) {
+                return alert("Acesso negado: você só pode excluir integrantes do seu próprio departamento.");
+            }
+            window.integrantesBanco = window.integrantesBanco.filter(i => i.id != id);
+            salvarTudoNoLocalStorage();
+            window.renderizarIntegrantes();
+            window.atualizarControlesEscalaLouvor();
+        };
+
+        window.renderizarAnuncios = function() {
+            const container = document.getElementById('listaAnunciosAbaExclusiva');
+            const admLista = document.getElementById('admListaAnunciosGerais');
+            const listaAnunciosAgenda = document.getElementById('listaAnunciosNaAgenda');
+            if (container) container.innerHTML = '';
+            if (admLista) admLista.innerHTML = '';
+            if (listaAnunciosAgenda) listaAnunciosAgenda.innerHTML = '';
+
+            window.anunciosOficiais.forEach(an => {
+                const dataFormatada = formatarDataExibicao(an.data);
+                if (container) {
+                    container.innerHTML += `
+                        <div class="bg-white border rounded-3xl p-4 shadow-sm space-y-2">
+                            <img src="${an.imagem}" class="w-full h-44 object-cover rounded-2xl mb-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase text-[#0f5499] bg-blue-50 px-2 py-0.5 rounded">${an.categoria}</span>
+                                <span class="text-[10px] font-semibold text-gray-500"><i class="fa-regular fa-calendar mr-1"></i>${dataFormatada}</span>
+                            </div>
+                            <h3 class="font-black text-sm text-gray-900">${an.titulo}</h3>
+                            <p class="text-xs text-gray-600">${an.descricao}</p>
+                        </div>
+                    `;
+                }
+                if (listaAnunciosAgenda) {
+                    listaAnunciosAgenda.innerHTML += `
+                        <div class="bg-amber-50/50 border border-amber-100 rounded-2xl p-3 flex items-center justify-between text-xs shadow-xs">
+                            <div>
+                                <span class="font-bold text-amber-800 block">${an.titulo}</span>
+                                <span class="text-gray-600 text-[11px]"><b>Categoria:</b> ${an.categoria} | <b>Data:</b> ${dataFormatada}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                if (admLista) {
+                    admLista.innerHTML += `
+                        <div class="bg-white p-3 border rounded-2xl flex justify-between items-center text-xs shadow-xs hover:border-[#0f5499] transition-all cursor-pointer group" onclick="prepararEdicaoAnuncio(${an.id})">
+                            <div class="flex items-center space-x-2">
+                                <img src="${an.imagem}" class="w-10 h-10 object-cover rounded-lg border">
+                                <div>
+                                    <b class="text-[#0f5499] block text-sm group-hover:underline"><i class="fa-solid fa-bullhorn mr-1"></i> ${an.titulo}</b>
+                                    <span class="text-gray-500 text-[11px]"><b>Categoria:</b> ${an.categoria} | <b>Data:</b> ${dataFormatada}</span>
+                                </div>
+                            </div>
+                            <div class="flex space-x-1" onclick="event.stopPropagation()">
+                                <button type="button" onclick="prepararEdicaoAnuncio(${an.id})" class="text-blue-600 bg-blue-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="excluirAnuncio(${an.id})" class="text-red-500 bg-red-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        };
+
+        window.excluirAnuncio = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            if (confirm("Tem certeza que deseja excluir este anúncio?")) {
+                window.anunciosOficiais = window.anunciosOficiais.filter(a => a.id !== id);
+                salvarTudoNoLocalStorage();
+                window.renderizarAnuncios();
+                window.renderizarAgenda();
+            }
+        };
+
+        window.renderizarAgenda = function() {
+            const rot = document.getElementById('listaEventosRotineiros');
+            const listaEscalasAgenda = document.getElementById('listaEscalasNaAgenda');
+            const admAgendaLista = document.getElementById('admListaAgendaGeral');
+            
+            if (rot) rot.innerHTML = '';
+            if (listaEscalasAgenda) listaEscalasAgenda.innerHTML = '';
+            if (admAgendaLista) admAgendaLista.innerHTML = '';
+
+            window.escalasBanco.forEach(es => {
+                if (listaEscalasAgenda) {
+                    listaEscalasAgenda.innerHTML += `
+                        <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-3 flex items-center justify-between text-xs shadow-xs">
+                            <div>
+                                <span class="font-bold text-indigo-700 block">${es.departamentoName} • ${es.culto}</span>
+                                <span class="text-gray-600 text-[11px]"><b>Data:</b> ${formatarDataExibicao(es.data)} | <b>Escalados:</b> ${es.membros}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            window.agendaRotineira.forEach(item => {
+                if (rot) {
+                    rot.innerHTML += `
+                        <div class="bg-white border rounded-2xl p-3.5 flex items-center justify-between text-xs shadow-xs">
+                            <span class="w-24 px-2 py-1.5 bg-blue-50 text-[#0f5499] rounded-xl font-bold text-center">${formatarDataExibicao(item.dia)}</span>
+                            <div class="flex-1 px-3">
+                                <b class="text-gray-900 block text-sm">${item.nome}</b>
+                                <span class="text-gray-500 text-[11px]"><i class="fa-regular fa-clock mr-1"></i> ${item.hora} • ${item.descricao || ''}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                if (admAgendaLista) {
+                    admAgendaLista.innerHTML += `
+                        <div class="bg-white p-3 border rounded-2xl flex justify-between items-center text-xs shadow-xs hover:border-[#0f5499] transition-all cursor-pointer group" onclick="prepararEdicaoAgenda(${item.id})">
+                            <div>
+                                <b class="text-[#0f5499] block text-sm group-hover:underline"><i class="fa-solid fa-calendar-days mr-1"></i> ${formatarDataExibicao(item.dia)} - ${item.nome}</b>
+                                <span class="text-gray-500 text-[11px]"><i class="fa-regular fa-clock mr-1"></i> ${item.hora} • ${item.descricao || ''}</span>
+                            </div>
+                            <div class="flex space-x-1" onclick="event.stopPropagation()">
+                                <button type="button" onclick="prepararEdicaoAgenda(${item.id})" class="text-blue-600 bg-blue-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="excluirAgenda(${item.id})" class="text-red-500 bg-red-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            window.renderizarAnuncios();
+            document.getElementById('subtituloAgendaHoje').innerText = `Hoje: ${new Date().toLocaleDateString('pt-BR')}`;
+            document.getElementById('txtMesAnoAgenda').innerText = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+        };
+
+        window.excluirAgenda = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            if (confirm("Tem certeza que deseja excluir este item da agenda?")) {
+                window.agendaRotineira = window.agendaRotineira.filter(i => i.id !== id);
+                salvarTudoNoLocalStorage();
+                window.renderizarAgenda();
+            }
+        };
+
+        function renderizarResumoMusicasEscala(musicas) {
+            if (!Array.isArray(musicas) || musicas.length === 0) return '';
+            const itens = musicas.map((m, idx) => {
+                const link = m.videoUrl ? ` • <a href="${m.videoUrl}" target="_blank" rel="noopener noreferrer" class="text-red-600 underline font-semibold">Vídeo</a>` : '';
+                return `<div class="bg-gray-50 border rounded-xl p-2 text-[11px]"><b>#${idx + 1} ${m.titulo}</b> <span class="text-indigo-700 font-bold">[Tom: ${m.tom} • ${m.momento}]</span>${link}${m.letra ? `<p class="text-gray-600 whitespace-pre-line mt-1">${m.letra}</p>` : ''}</div>`;
+            }).join('');
+            return `<div class="space-y-1 pt-1"><span class="text-[10px] font-bold text-indigo-800 uppercase block">Repertório na Ordem:</span>${itens}</div>`;
+        }
+
+        window.renderizarEscalas = function() {
+            const boxInicio = document.getElementById('boxDestaqueEscalaInicio');
+            const admLista = document.getElementById('admListaEscalasGerais');
+            const modalMembrosLista = document.getElementById('listaCompletaEscalasMembros');
+            if (boxInicio) boxInicio.innerHTML = '';
+            if (admLista) admLista.innerHTML = '';
+            if (modalMembrosLista) modalMembrosLista.innerHTML = '';
+
+            const escalasVisiveisMembro = window.tipoUsuario === 'Lider'
+                ? window.escalasBanco.filter(e => parseInt(e.departamentoId) === parseInt(window.deptoAtivoId))
+                : window.escalasBanco;
+
+            if (escalasVisiveisMembro.length > 0) {
+                const p = escalasVisiveisMembro[0];
+                if (boxInicio) {
+                    boxInicio.innerHTML = `
+                        <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-100 space-y-1">
+                            <span class="font-bold text-[#0f5499] uppercase text-[10px]">${p.departamentoName || 'Setor'}</span>
+                            <b class="text-gray-900 block text-xs">${p.culto}</b>
+                            <p class="text-gray-700 text-xs"><b>Escalados:</b> ${p.membros}</p>
+                        </div>
+                    `;
+                }
+            }
+
+            escalasVisiveisMembro.forEach(es => {
+                if (modalMembrosLista) {
+                    modalMembrosLista.innerHTML += `
+                        <div class="bg-white border border-indigo-100 p-3 rounded-2xl space-y-1.5 text-xs shadow-xs">
+                            <span class="font-bold text-indigo-700 uppercase text-[10px]">${es.departamentoName || 'Setor'} • ${formatarDataExibicao(es.data)}</span>
+                            <b class="text-gray-900 block text-sm">${es.culto}</b>
+                            <p class="text-gray-700"><b>Escalados:</b> ${es.membros}</p>
+                            ${renderizarResumoMusicasEscala(es.musicas)}
+                        </div>
+                    `;
+                }
+            });
+
+            const filtradas = window.tipoUsuario === 'Lider'
+                ? window.escalasBanco.filter(e => parseInt(e.departamentoId) === parseInt(window.deptoAtivoId))
+                : (window.tipoUsuario === 'Pastor' ? window.escalasBanco : []);
+
+            filtradas.forEach(es => {
+                const deptoObj = window.departamentosBanco.find(d => parseInt(d.id) === parseInt(es.departamentoId));
+                const ehLouvor = ehDepartamentoLouvor(deptoObj);
+                const qtdMusicas = Array.isArray(es.musicas) ? es.musicas.length : 0;
+                const qtdEscalados = extrairNomesDaEscala(es.membros).length;
+
+                const botaoRepertorio = ehLouvor
+                    ? `<button type="button" onclick="abrirRepertorioLouvor(${es.id})" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] cursor-pointer flex items-center justify-center"><i class="fa-solid fa-music mr-1.5"></i> Músicas, Tom & Ordem (${qtdMusicas})</button>`
+                    : '';
+
+                if (admLista) {
+                    admLista.innerHTML += `
+                        <div class="bg-white p-3 border rounded-xl space-y-2 text-xs">
+                            <div class="flex justify-between items-start gap-2">
+                                <div>
+                                    <b class="text-[#0f5499] block">${es.departamentoName} - ${es.culto}</b>
+                                    <span class="text-gray-600 text-[11px]"><b>Data:</b> ${formatarDataExibicao(es.data)} • <b>Escalados (${qtdEscalados}${ehLouvor ? '/15' : ''}):</b> ${es.membros}</span>
+                                </div>
+                                <button type="button" onclick="excluirEscala(${es.id})" class="text-red-500 font-bold p-1 cursor-pointer" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                            ${renderizarResumoMusicasEscala(es.musicas)}
+                            ${botaoRepertorio}
+                            <button type="button" onclick="notificarObreirosEscalaWhatsapp(${es.id})" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-2.5 rounded-lg text-[11px] cursor-pointer flex items-center justify-center">
+                                <i class="fa-brands fa-whatsapp mr-1.5 text-sm"></i> Notificar no WhatsApp
+                            </button>
+                        </div>
+                    `;
+                }
+            });
+        };
+
+        window.excluirEscala = function(id) {
+            const esc = window.escalasBanco.find(e => e.id == id);
+            if (!esc || !podeAcessarDepartamento(esc.departamentoId)) {
+                return alert("Acesso negado: você só pode excluir escalas do seu próprio departamento.");
+            }
+            window.escalasBanco = window.escalasBanco.filter(e => e.id != id);
+            salvarTudoNoLocalStorage();
+            window.renderizarEscalas();
+            window.renderizarAgenda();
+        };
+
+        window.salvarOuAtualizarDepartamento = function() {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const editId = document.getElementById('admDeptoEditId').value;
+            const nome = document.getElementById('admDeptoNome').value.trim();
+            const lider = document.getElementById('admDeptoLider').value.trim();
+            const email = document.getElementById('admDeptoEmail').value.trim();
+            const senha = document.getElementById('admDeptoSenha').value.trim();
+            if (!nome || !lider || !email || !senha) return alert("Preencha todos os campos.");
+
+            const ehLouvorAuto = /louvor/i.test(nome);
+
+            if (editId) {
+                const depto = window.departamentosBanco.find(d => d.id == editId);
+                if (depto) {
+                    depto.nome = nome;
+                    depto.lider = lider;
+                    depto.email = email;
+                    depto.senha = senha;
+                    depto.ehLouvor = ehLouvorAuto || Boolean(depto.ehLouvor);
+                    alert("Informações atualizadas com sucesso!");
+                }
+            } else {
+                window.departamentosBanco.push({
+                    id: Date.now(),
+                    nome,
+                    lider,
+                    email,
+                    senha,
+                    ehLouvor: ehLouvorAuto
+                });
+                alert(
+                    ehLouvorAuto
+                        ? "Departamento de Ministério de Louvor criado com suporte a até 15 escalados/dia e repertório com ordem de músicas!"
+                        : "Departamento criado com sucesso!"
+                );
+            }
+
+            cancelarEdicaoDepto();
+            salvarTudoNoLocalStorage();
+            window.renderizarDepartamentos();
+            window.popularSelectsDepartamentos();
+        };
+
+        window.prepararEdicaoDepto = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            const depto = window.departamentosBanco.find(d => d.id == id);
+            if (!depto) return;
+            document.getElementById('admDeptoEditId').value = depto.id;
+            document.getElementById('admDeptoNome').value = depto.nome;
+            document.getElementById('admDeptoLider').value = depto.lider;
+            document.getElementById('admDeptoEmail').value = depto.email;
+            document.getElementById('admDeptoSenha').value = depto.senha;
+
+            document.getElementById('tituloFormDepto').innerText = `Editar: ${depto.nome}`;
+            document.getElementById('btnSalvarDepto').innerText = "Atualizar Informações";
+            document.getElementById('btnSalvarDepto').className = "flex-1 bg-blue-600 text-white font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarDepto').classList.remove('hidden');
+        };
+
+        window.cancelarEdicaoDepto = function() {
+            const elEdit = document.getElementById('admDeptoEditId');
+            if (!elEdit) return;
+            elEdit.value = "";
+            document.getElementById('admDeptoNome').value = "";
+            document.getElementById('admDeptoLider').value = "";
+            document.getElementById('admDeptoEmail').value = "";
+            document.getElementById('admDeptoSenha').value = "";
+
+            document.getElementById('tituloFormDepto').innerText = "Criar Departamento & Líder";
+            document.getElementById('btnSalvarDepto').innerText = "Salvar Departamento";
+            document.getElementById('btnSalvarDepto').className = "flex-1 bg-amber-500 font-bold py-2 rounded-xl cursor-pointer";
+            document.getElementById('btnCancelarDepto').classList.add('hidden');
+        };
+
+        window.renderizarDepartamentos = function() {
+            const listaView = document.getElementById('admListaDepartamentosView');
+            if (listaView) listaView.innerHTML = '';
+
+            let deptosParaExibir = window.departamentosBanco;
+            if (window.tipoUsuario === 'Lider' && window.deptoAtivoId) {
+                deptosParaExibir = window.departamentosBanco.filter(d => parseInt(d.id) === parseInt(window.deptoAtivoId));
+            }
+
+            deptosParaExibir.forEach(d => {
+                const badgeLouvor = ehDepartamentoLouvor(d)
+                    ? `<span class="inline-block mt-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Módulo Louvor: até 15/dia + Repertório</span>`
+                    : '';
+
+                if (listaView) {
+                    listaView.innerHTML += `
+                        <div class="bg-white p-3 border rounded-2xl flex justify-between items-center text-xs shadow-xs hover:border-[#0f5499] transition-all cursor-pointer group" onclick="abrirDetalhesDepartamento(${d.id})">
+                            <div>
+                                <b class="text-[#0f5499] block text-sm group-hover:underline"><i class="fa-solid fa-folder-open mr-1.5"></i> ${d.nome}</b>
+                                <span class="text-gray-500 text-[11px]">Líder: ${d.lider} (${d.email})</span>
+                                ${badgeLouvor}
+                            </div>
+                            <div class="flex space-x-1" onclick="event.stopPropagation()">
+                                ${window.tipoUsuario !== 'Lider' ? `<button type="button" onclick="prepararEdicaoDepto(${d.id})" class="text-blue-600 bg-blue-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="excluirDepto(${d.id})" class="text-red-500 bg-red-50 px-2 py-1 rounded-lg font-bold cursor-pointer" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        };
+
+        window.excluirDepto = function(id) {
+            if (window.tipoUsuario !== 'Pastor') return;
+            if (confirm("Tem certeza que deseja excluir este departamento?")) {
+                window.departamentosBanco = window.departamentosBanco.filter(d => d.id != id);
+                salvarTudoNoLocalStorage();
+                window.renderizarDepartamentos();
+                window.popularSelectsDepartamentos();
+            }
+        };
+
+        window.enviarPedidoOracao = function(e) {
+            e.preventDefault();
+            const txt = document.getElementById('textoPedido').value.trim();
+            if (!txt) return;
+            const radio = document.querySelector('input[name="tipoVisibilidadeOracao"]:checked');
+            window.pedidosBanco.unshift({ id: Date.now(), autor: window.dadosUsuarioAtivo.nome, texto: txt, tipo: radio ? radio.value : 'publico' });
+            salvarTudoNoLocalStorage();
+            document.getElementById('textoPedido').value = '';
+            window.renderizarPedidos();
+            alert("Pedido enviado!");
+            window.fecharModal('modalOracao');
+        };
+
+        window.renderizarPedidos = function() {
+            const cardInicio = document.getElementById('boxOracaoTelaPrincipal');
+            if (cardInicio) cardInicio.innerHTML = '';
+            window.pedidosBanco.filter(p => p.tipo === 'publico').slice(0, 2).forEach(p => {
+                if (cardInicio) {
+                    cardInicio.innerHTML += `<div class="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-100"><b class="text-emerald-800">${p.autor}:</b> ${p.texto}</div>`;
+                }
+            });
+        };
+
+        window.renderizarMural = function() {
+            const containerMural = document.getElementById('listaAvisosMural');
+            if (!containerMural) return;
+            containerMural.innerHTML = '';
+            window.muralEventos.forEach(ev => {
+                containerMural.innerHTML += `
+                    <div class="bg-white border rounded-2xl p-3 shadow-xs space-y-2 flex flex-col justify-between">
+                        <div><img src="${ev.imagem}" class="w-full h-28 object-cover rounded-xl mb-2"><span class="text-[10px] font-bold text-red-600 block">${ev.vagasRestantes} vagas</span><h3 class="text-xs font-bold text-[#1a1b1c]">${ev.titulo}</h3></div>
+                        <button type="button" onclick="abrirCheckout('${ev.id}')" class="w-full bg-[#0f5499] text-white font-bold py-2 rounded-xl text-[11px] cursor-pointer">Inscrever</button>
+                    </div>
+                `;
+            });
+        };
+
+        window.abrirCheckout = function(id) {
+            eventoCheckoutAtual = window.muralEventos.find(e => e.id == id);
+            if (!eventoCheckoutAtual) return;
+            document.getElementById('checkoutNomeEvento').innerText = eventoCheckoutAtual.titulo;
+            document.getElementById('chkFichaNome').innerText = window.dadosUsuarioAtivo.nome;
+            document.getElementById('checkoutQtdVagas').innerText = 1;
+            document.getElementById('checkoutValorTotal').innerText = eventoCheckoutAtual.valor;
+            window.abrirModal('modalCheckoutMural');
+        };
+
+        window.ajustarVagasCheckout = function(delta) {
+            if (!eventoCheckoutAtual) return;
+            qtdVagasCheckout = Math.max(1, qtdVagasCheckout + delta);
+            document.getElementById('checkoutQtdVagas').innerText = qtdVagasCheckout;
+            document.getElementById('checkoutValorTotal').innerText = qtdVagasCheckout * eventoCheckoutAtual.valor;
+        };
+
+        window.finalizerInscricaoMural = function() {
+            if (!eventoCheckoutAtual) return;
+            window.inscricoesBanco.unshift({ id: Date.now(), membro: window.dadosUsuarioAtivo.nome, evento: eventoCheckoutAtual.titulo, metodo: 'pix', valorTotal: qtdVagasCheckout * eventoCheckoutAtual.valor, parcelasTotais: 1, parcelasPagas: 1 });
+            salvarTudoNoLocalStorage();
+            window.renderizarInscricoes();
+            window.fecharModal('modalCheckoutMural');
+            alert("Inscrição confirmada!");
+        };
+
+        window.renderizarInscricoes = function() {
+            const listaMembro = document.getElementById('listaMinhasInscricoes');
+            if (!listaMembro) return;
+            listaMembro.innerHTML = '';
+            window.inscricoesBanco.filter(i => i.membro === window.dadosUsuarioAtivo.nome).forEach(item => {
+                listaMembro.innerHTML += `<div class="bg-gray-50 border p-3 rounded-2xl"><b>${item.evento}</b> - R$ ${item.valorTotal},00</div>`;
+            });
+        };
+
+        window.calcularTotalEnvelope = function() {
+            const d = parseFloat(document.getElementById('envDizimo').value) || 0;
+            const o = parseFloat(document.getElementById('envOferta').value) || 0;
+            document.getElementById('envTotalRender').innerText = (d + o).toFixed(2).replace('.', ',');
+        };
+
+        window.confirmarComprovanteWhatsapp = function() {
+            alert("Notificação enviada ao WhatsApp pastoral!");
+        };
+
+        window.salvarDadosCadastro = function() {
+            window.dadosUsuarioAtivo.nome = document.getElementById('cadNomeCompleto').value.trim() || window.dadosUsuarioAtivo.nome;
+            document.getElementById('txtNomePerfil').innerText = window.dadosUsuarioAtivo.nome;
+            alert("Dados salvos!");
+            window.fecharModal('modalDadosCadastro');
+        };
+
+        window.alternarAbas = function(aba) {
+            document.querySelectorAll('.container-aba').forEach(el => el.classList.add('hidden'));
+            ['inicio', 'anuncios', 'mural', 'agenda', 'perfil'].forEach(b => {
+                const btn = document.getElementById('btnNav' + b.charAt(0).toUpperCase() + b.slice(1));
+                if (btn) btn.className = "flex flex-col items-center text-gray-400 text-[10px] cursor-pointer";
+            });
+            const view = document.getElementById('view' + aba.charAt(0).toUpperCase() + aba.slice(1));
+            if (view) view.classList.remove('hidden');
+            const btnAtivo = document.getElementById('btnNav' + aba.charAt(0).toUpperCase() + aba.slice(1));
+            if (btnAtivo) btnAtivo.className = "flex flex-col items-center text-[#0f5499] font-bold text-[10px] cursor-pointer";
+        };
+
+        window.alternarAbasAdm = function(tabId) {
+            const abasRestritasAdmGeral = ['admAnuncios', 'admMural', 'admAgenda', 'admDeptos'];
+            if (window.tipoUsuario !== 'Pastor' && abasRestritasAdmGeral.includes(tabId)) {
+                tabId = 'admEscalas';
+            }
+
+            document.querySelectorAll('.target-adm-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.card-adm-opcao').forEach(b => {
+                b.className = "bg-gray-50 border border-gray-200 text-gray-700 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs";
+            });
+
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+            
+            const cardBtn = document.getElementById('cardBtn-' + tabId);
+            if (cardBtn) {
+                cardBtn.className = "bg-blue-50 border-2 border-[#0f5499] text-[#0f5499] p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition-all cursor-pointer card-adm-opcao shadow-xs";
+            }
+
+            if (tabId === 'admEscalas') {
+                window.atualizarControlesEscalaLouvor();
+                window.renderizarEscalas();
+            }
+            if (tabId === 'admIntegrantes') window.renderizarIntegrantes();
+        };
+
+        window.navegarModais = function(tipo) {
+            if (tipo === 'oracao') window.abrirModal('modalOracao');
+            else if (tipo === 'contribuir') window.abrirModal('modalDizimo');
+            else if (tipo === 'devocional') window.abrirModal('modalDevocional');
+            else if (tipo === 'galeria') window.abrirModal('modalGaleria');
+            else if (tipo === 'painelAdm') {
+                if (window.tipoUsuario !== 'Pastor' && window.tipoUsuario !== 'Lider') return alert("Acesso restrito.");
+                window.popularSelectsDepartamentos();
+                window.abrirModal('modalAdm');
+                window.aplicarPermissoesPainelAdm();
+            }
+            else if (tipo === 'modalVerEscalas') {
+                window.renderizarEscalas();
+                window.abrirModal('modalVerEscalas');
+            }
+            else if (tipo === 'meusDadosCadastro') window.abrirModal('modalDadosCadastro');
+            else if (tipo === 'modalMinhasInscricoesCrediario') window.abrirModal('modalMinhasInscricoesCrediario');
+        };
+
+        window.abrirModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('hidden'); el.classList.add('modal-aberto'); }
+        };
+
+        window.fecharModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('modal-aberto'); el.classList.add('hidden'); }
+        };
+
+        window.copiarPix = function() {
+            navigator.clipboard.writeText("34.605.648/0001-03");
+            alert("Chave Pix Copiada!");
+        };
+
+        window.falarComIgrejaWhatsapp = function() {
+            window.open("https://wa.me/5521988888888", "_blank");
+        };
+
+        window.atualizarFotoPerfil = function(input) {
+            if (input.files && input.files[0]) {
+                const r = new FileReader();
+                r.onload = function(e) {
+                    document.getElementById('avatarPreview').innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                };
+                r.readAsDataURL(input.files[0]);
+            }
+        };
+
+        window.executarLogout = function() { window.location.reload(); };
+    </script>
+</body>
+</html>

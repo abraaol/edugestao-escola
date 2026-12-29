@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduGestão ERP • Peniel Escola Cristã</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            emeraldBrand: {
+              DEFAULT: '#059669',
+              dark: '#065F46',
+              light: '#ECFDF5',
+              mid: '#10B981'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="antialiased selection:bg-emeraldBrand/20 selection:text-emeraldBrand-dark">
+  <!-- Notificações não-bloqueantes -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[95] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-3 sm:px-0"></div>
+  <!-- Overlay mobile do menu lateral -->
+  <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-30 hidden lg:hidden no-print"></div>
+
+  <!-- TELA DE LOGIN / ACESSO UNIFICADA -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/90 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
+      <div class="mb-6 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+          <i class="fa-solid fa-graduation-cap text-xl"></i>
+        </div>
+        <h1 id="login-escola-nome" class="text-2xl font-bold text-slate-900">Peniel Escola Cristã</h1>
+        <p id="login-escola-sub" class="mt-1 text-sm text-slate-500">Entre com seu login ou CPF e senha</p>
+      </div>
+
+      <form id="form-login" onsubmit="realizarLoginUnificado(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Login ou CPF
+          </label>
+          <input
+            id="login-identificador"
+            type="text"
+            required
+            placeholder="usuario@peniel.edu.br ou 000.000.000-00"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
+            Senha
+          </label>
+          <input
+            id="login-senha"
+            type="password"
+            required
+            placeholder="Digite sua senha"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600"
+          />
+        </div>
+
+        <p id="login-erro" class="hidden rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700"></p>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-emerald-700 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
+        >
+          Entrar no Sistema
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-xs text-slate-400">
+        Não há cadastro público. O acesso é liberado exclusivamente pela gestão da escola.
+      </p>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL (APÓS LOGIN) -->
+  <div id="app-shell" class="hidden min-h-screen flex w-full">
+    <!-- Barra Lateral -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200/80 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out no-print">
+      <div class="flex flex-col h-full justify-between overflow-y-auto custom-scrollbar">
+        <div>
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emeraldBrand to-emeraldBrand-dark text-white flex items-center justify-center shadow-sm shrink-0">
+                <i class="fa-solid fa-graduation-cap text-base"></i>
+              </div>
+              <div class="min-w-0">
+                <span id="sidebar-nome-fantasia" class="block text-sm font-extrabold text-slate-900 truncate">PENIEL ESCOLA CRISTÃ</span>
+                <span id="sidebar-ano-letivo" class="block text-[11px] font-medium text-emeraldBrand truncate">EduGestão ERP • 2027</span>
+              </div>
+            </div>
+            <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Usuário Logado & Perfil Ativo -->
+          <div class="mx-3 mt-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Sessão Ativa</span>
+              <span id="sidebar-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emeraldBrand-light text-emeraldBrand-dark">Acesso Total</span>
+            </div>
+            <div class="min-w-0">
+              <p id="sidebar-usuario-nome" class="text-xs font-extrabold text-slate-900 truncate">gestao@peniel.edu.br</p>
+              <p id="sidebar-role-desc" class="text-[11px] text-slate-600 leading-snug mt-0.5">Administração completa do sistema.</p>
+            </div>
+            <button type="button" onclick="fazerLogout()" class="w-full py-1.5 px-2.5 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-right-from-bracket"></i> Sair / Trocar Conta
+            </button>
+          </div>
+
+          <nav class="p-3 space-y-1" aria-label="Menu principal">
+            <p class="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Gestão Escolar</p>
+            <button type="button" data-nav="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-chart-pie w-4 text-center"></i>
+              <span>Visão Geral</span>
+            </button>
+            <button type="button" data-nav="secretaria" onclick="switchTab('secretaria')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-address-card w-4 text-center"></i>
+              <span>Secretaria & Matrículas</span>
+            </button>
+            <button type="button" data-nav="pedagogico" onclick="switchTab('pedagogico')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-book-open-reader w-4 text-center"></i>
+              <span>Pedagógico & Chamada</span>
+            </button>
+            <button type="button" data-nav="financeiro" onclick="switchTab('financeiro')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-file-invoice-dollar w-4 text-center"></i>
+              <span>Financeiro & Contratos</span>
+            </button>
+            <button type="button" data-nav="portaria" onclick="switchTab('portaria')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-door-open w-4 text-center"></i>
+              <span>Portaria & Acesso</span>
+            </button>
+            <button type="button" data-nav="comunicacao" onclick="switchTab('comunicacao')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-bullhorn w-4 text-center"></i>
+              <span>Comunicação</span>
+            </button>
+            <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Sistema & Arquitetura</p>
+            <button type="button" data-nav="configuracoes" onclick="switchTab('configuracoes')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold transition text-left">
+              <i class="fa-solid fa-sliders w-4 text-center"></i>
+              <span>Configurações & Backup</span>
+            </button>
+            <button type="button" onclick="openSkillsModal()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emeraldBrand-dark bg-emeraldBrand-light/90 hover:bg-emeraldBrand-light border border-emeraldBrand/25 transition text-left mt-2">
+              <span class="flex items-center gap-2.5">
+                <i class="fa-solid fa-wand-magic-sparkles w-4 text-center text-emeraldBrand"></i>
+                <span>Mapa de Skills</span>
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emeraldBrand text-white">v3.4</span>
+            </button>
+          </nav>
+
+          <!-- Gráficos de Pizza Animados na Barra Lateral -->
+          <div class="px-3 pb-4 space-y-3">
+            <div id="sidebar-widget-freq" class="bg-slate-50/90 p-3 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-slate-800">Frequência</span>
+                <span id="sidebar-freq-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emeraldBrand-light text-emeraldBrand-dark">0%</span>
+              </div>
+              <div id="sidebar-freq-callout" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700 truncate">Presença</span>
+                <span class="font-extrabold text-emerald-700">0%</span>
+              </div>
+              <div class="h-32 w-full flex items-center justify-center">
+                <canvas id="chart-sidebar-frequencia"></canvas>
+              </div>
+            </div>
+
+            <div id="sidebar-widget-fin" class="bg-slate-50/90 p-3 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-extrabold text-slate-800">Receita Recebida</span>
+                <button type="button" onclick="cyclePieSliceFocus('sideFin'); renderDashboardCharts(true);" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition" title="Alternar fatia e reanimar gráficos">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+              </div>
+              <div id="sidebar-fin-callout" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-700 truncate">Pago</span>
+                <span class="font-extrabold text-emerald-700">R$ 0,00</span>
+              </div>
+              <div class="h-32 w-full flex items-center justify-center">
+                <canvas id="chart-sidebar-financeiro"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 border-t border-slate-100 bg-slate-50/70">
+          <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2">
+            <span class="font-medium">Persistência Local</span>
+            <span class="inline-flex items-center gap-1 text-emeraldBrand font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emeraldBrand animate-pulse"></span> Ativa
+            </span>
+          </div>
+          <button type="button" id="btn-reset-dados" onclick="resetDemoData()" class="perm-gated w-full py-1.5 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-rose-700 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition flex items-center justify-center gap-1.5" data-perm="canManageSettings">
+            <i class="fa-solid fa-rotate-left"></i> Restaurar Dados Padrão
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Cabeçalho Superior -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-base sm:text-xl font-bold text-slate-900 truncate">Visão Geral</h1>
+            <p id="page-subtitle" class="text-xs text-slate-500 truncate hidden xl:block">Centro Educacional Souza Santos • CNPJ 63.809.686/0001-86</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50/90 border border-slate-200/80 px-2.5 py-1.5 rounded-2xl">
+          <span id="live-clock-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emeraldBrand-light text-emeraldBrand-dark">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span id="live-clock-text">--:--:--</span>
+          </span>
+          <span id="cloud-status-badge" onclick="sincronizarDadosSupabase(true)" title="Clique para sincronizar com Supabase" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80 hover:bg-emeraldBrand-light hover:text-emeraldBrand-dark">
+            <i class="fa-solid fa-cloud"></i>
+            <span id="cloud-status-text">Local</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/70">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span id="topbar-total-turmas">0 Turmas Ativas</span>
+          </span>
+          <button type="button" onclick="irParaAgoraTimeline()" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-extrabold transition flex items-center gap-1" title="Centralizar marcador AGORA">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span>AGORA</span>
+          </button>
+          <button type="button" id="topbar-btn-nova-aula" onclick="openAulaModal()" class="px-2.5 py-1 rounded-xl bg-emeraldBrand-light hover:bg-emeraldBrand/20 text-emeraldBrand-dark border border-emeraldBrand/25 text-xs font-extrabold transition flex items-center gap-1">
+            <i class="fa-solid fa-plus"></i>
+            <span>Nova Aula</span>
+          </button>
+          <div class="flex items-center gap-1.5 pl-1 border-l border-slate-200">
+            <label class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 cursor-pointer">
+              <input id="timeline-simular-toggle" type="checkbox" onchange="toggleSimulacaoHora()" class="rounded text-emeraldBrand focus:ring-emeraldBrand" />
+              <span>Simular Hora</span>
+            </label>
+            <input id="timeline-simular-hora" type="time" value="09:45" onchange="renderTimelineDiaria()" disabled class="px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-xs font-bold disabled:opacity-50" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-emeraldBrand-light/60 border border-emeraldBrand/25 px-2.5 py-1.5 rounded-xl">
+            <i class="fa-solid fa-user-shield text-emeraldBrand text-xs"></i>
+            <select id="active-role-select" onchange="changeActiveRole(this.value)" aria-label="Selecionar perfil de acesso" class="bg-transparent text-xs font-extrabold text-emeraldBrand-dark focus:outline-none cursor-pointer">
+              <option value="gestao">Gestão / Direção</option>
+              <option value="socio_fin_ped">Sócio • Financeiro & Pedagogia</option>
+              <option value="socio_financeiro">Sócio • Financeiro</option>
+              <option value="socio_pedagogico">Sócio • Pedagogia</option>
+              <option value="secretaria">Secretaria</option>
+              <option value="professor">Professor</option>
+              <option value="portaria">Portaria</option>
+              <option value="pais">Pais / Responsáveis</option>
+            </select>
+          </div>
+          <button type="button" id="topbar-btn-matricula" onclick="switchTab('secretaria'); switchSecretariaSubtab('alunos'); openAlunoModal();" class="px-3 sm:px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-user-plus"></i>
+            <span class="hidden sm:inline">Nova Matrícula</span>
+            <span class="sm:hidden">Matricular</span>
+          </button>
+          <button type="button" onclick="window.print()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition" title="Imprimir visualização atual">
+            <i class="fa-solid fa-print"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+        <!-- MÓDULO 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content fade-in space-y-5">
+          <!-- PAINEL EXCLUSIVO DO PROFESSOR -->
+          <div id="prof-dashboard-panel" class="hidden space-y-5">
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-emeraldBrand-dark bg-emeraldBrand-light px-2.5 py-0.5 rounded-full">Área do Professor</span>
+                  <h2 class="text-lg font-extrabold text-slate-900 mt-1">Minhas Turmas & Alertas dos Pais</h2>
+                  <p class="text-xs text-slate-500">Exibindo apenas suas turmas atribuídas e solicitações pertinentes a elas.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="switchTab('pedagogico'); switchPedagogicoSubtab('presenca');" class="px-3.5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-calendar-check"></i> Fazer Chamada
+                  </button>
+                  <button type="button" onclick="switchTab('pedagogico'); switchPedagogicoSubtab('notas');" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check"></i> Lançar Notas
+                  </button>
+                </div>
+              </div>
+              <div id="prof-turmas-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <div class="bg-white p-5 sm:p-6 rounded-2xl border border-rose-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-bell"></i></span>
+                  <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Saídas de Emergência & Pedidos dos Pais</h3>
+                    <p class="text-xs text-slate-500">Solicitações enviadas pelos responsáveis de alunos das suas turmas</p>
+                  </div>
+                </div>
+                <span id="prof-alertas-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800">0 pendente(s)</span>
+              </div>
+              <div id="prof-alertas-lista" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- PORTAL EXCLUSIVO DOS PAIS / RESPONSÁVEIS -->
+          <div id="portal-pais-panel" class="hidden space-y-5">
+            <div id="pais-filho-header" class="bg-gradient-to-r from-emerald-700 to-emerald-900 text-white p-5 sm:p-6 rounded-2xl shadow-md"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Coluna Esquerda -->
+              <div class="lg:col-span-7 space-y-5">
+                <!-- Notas & Relatório -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-graduation-cap text-emeraldBrand mr-1.5"></i>Notas & Relatório Escolar</h3>
+                      <p class="text-xs text-slate-500">Boletim e parecer descritivo do seu filho</p>
+                    </div>
+                    <button type="button" onclick="window.print()" class="no-print px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-print mr-1"></i>Imprimir</button>
+                  </div>
+                  <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left text-xs">
+                      <thead class="bg-slate-50 border-b text-[11px] uppercase text-slate-500">
+                        <tr>
+                          <th class="py-2.5 px-3">Disciplina</th>
+                          <th class="py-2.5 px-2 text-center">AV1</th>
+                          <th class="py-2.5 px-2 text-center">AV2</th>
+                          <th class="py-2.5 px-2 text-center">Trab.</th>
+                          <th class="py-2.5 px-2 text-center">Rec.</th>
+                          <th class="py-2.5 px-2 text-center">Média</th>
+                          <th class="py-2.5 px-2 text-center">Situação</th>
+                        </tr>
+                      </thead>
+                      <tbody id="pais-notas-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                  </div>
+                  <div id="pais-parecer-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-700"></div>
+                </div>
+
+                <!-- Parcelas, Total & Formas de Pagamento -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-wallet text-emeraldBrand mr-1.5"></i>Parcelas, Total & Formas de Pagamento</h3>
+                      <p class="text-xs text-slate-500">Acompanhe as 12 mensalidades do ano letivo</p>
+                    </div>
+                  </div>
+                  <div id="pais-fin-resumo" class="grid grid-cols-3 gap-2.5"></div>
+                  <div id="pais-parcelas-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
+                  <div class="pt-3 border-t border-slate-100">
+                    <p class="text-[11px] font-bold uppercase text-slate-400 mb-2">Formas de Pagamento Disponíveis</p>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="abrirFormaPagamentoPais('Pix')" class="px-3.5 py-2 rounded-xl bg-emeraldBrand-light hover:bg-emeraldBrand/20 text-emeraldBrand-dark border border-emeraldBrand/25 text-xs font-bold flex items-center gap-1.5"><i class="fa-brands fa-pix"></i> Pix (Copia e Cola)</button>
+                      <button type="button" onclick="abrirFormaPagamentoPais('Boleto')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-barcode"></i> Boleto Bancário</button>
+                      <button type="button" onclick="abrirFormaPagamentoPais('Cartão')" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-credit-card"></i> Cartão Crédito/Débito</button>
+                    </div>
+                    <div id="pais-pagamento-info" class="hidden mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"></div>
+                  </div>
+                </div>
+
+                <!-- Assinatura Digital Contrato & Rematrícula -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-file-signature text-emeraldBrand mr-1.5"></i>Assinatura Digital • Contrato & Rematrícula</h3>
+                      <p class="text-xs text-slate-500">Assine eletronicamente o contrato 2027 e confirme a rematrícula</p>
+                    </div>
+                    <span id="pais-assinatura-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pendente</span>
+                  </div>
+                  <div id="pais-assinatura-area" class="space-y-3"></div>
+                </div>
+              </div>
+
+              <!-- Coluna Direita -->
+              <div class="lg:col-span-5 space-y-5">
+                <!-- Horário de Entrada e Saída (Portaria) -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                  <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-door-open text-emeraldBrand mr-1.5"></i>Horário de Entrada e Saída</h3>
+                  <div id="pais-portaria-lista" class="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1"></div>
+                </div>
+
+                <!-- Pedido de Dispensa / Saída de Emergência & Envio de Documentação -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                  <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-paper-plane text-rose-600 mr-1.5"></i>Pedido de Dispensa & Documentação</h3>
+                  <p class="text-xs text-slate-500">Solicite saída de emergência, dispensa ou envie o documento de quem irá buscar o aluno. O professor e a escola são notificados.</p>
+                  <form id="form-pais-solicitacao" onsubmit="enviarSolicitacaoPais(event)" class="space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tipo</label>
+                        <select id="pais-sol-tipo" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold">
+                          <option value="Saída de Emergência">Saída de Emergência</option>
+                          <option value="Dispensa Antecipada">Dispensa Antecipada</option>
+                          <option value="Autorização de Retirada">Autorização de Retirada</option>
+                          <option value="Pedido à Escola">Pedido à Escola</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Horário Previsto</label>
+                        <input id="pais-sol-hora" type="time" value="10:30" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Quem irá buscar o aluno (Nome / CPF)</label>
+                      <input id="pais-sol-retirada" type="text" required placeholder="Ex.: João Silva — CPF 000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Motivo / Observação</label>
+                      <textarea id="pais-sol-motivo" rows="2" required placeholder="Explique o motivo da dispensa ou pedido..." class="w-full p-2.5 rounded-xl border border-slate-200 text-xs"></textarea>
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Anexar Documento (RG/CNH/Autorização)</label>
+                      <input id="pais-sol-doc" type="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-xs file:font-bold file:text-slate-700 hover:file:bg-slate-200" />
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                      <i class="fa-solid fa-bell"></i> Enviar Pedido & Notificar Escola
+                    </button>
+                  </form>
+                  <div id="pais-solicitacoes-lista" class="space-y-2 pt-2 border-t border-slate-100"></div>
+                </div>
+
+                <!-- Comunicados & Notificações -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                  <h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-bullhorn text-emeraldBrand mr-1.5"></i>Comunicados & Notificações</h3>
+                  <div id="pais-comunicados-lista" class="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar pr-1"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTEÚDO PADRÃO DO DASHBOARD (GESTÃO / SÓCIOS / SECRETARIA / PORTARIA) -->
+          <div id="admin-dashboard-content" class="space-y-5">
+          <div id="sessao-status-aulas" class="bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Status das Aulas & Ocorridos</span>
+            <div class="flex flex-wrap items-center gap-3.5 text-xs font-semibold text-slate-700">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span> Em andamento
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Próxima
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Agendada
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span> Concluída
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Ocorrência
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div onclick="handleKpiCardClick('alunos')" onkeydown="handleKpiCardKeydown(event, 'alunos')" role="button" tabindex="0" class="group bg-white px-4 py-3 rounded-2xl border border-slate-200/80 hover:border-emeraldBrand/50 shadow-2xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-emeraldBrand-dark transition truncate">Alunos Matriculados</p>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <h3 id="kpi-total-alunos" class="text-xl font-extrabold text-slate-900">0</h3>
+                  <span class="text-[11px] text-emeraldBrand font-semibold truncate"><span id="kpi-alunos-ativos">0</span> ativos</span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-emeraldBrand-light text-emeraldBrand group-hover:bg-emeraldBrand group-hover:text-white transition flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-users"></i>
+              </div>
+            </div>
+
+            <div onclick="handleKpiCardClick('turmas')" onkeydown="handleKpiCardKeydown(event, 'turmas')" role="button" tabindex="0" class="group bg-white px-4 py-3 rounded-2xl border border-slate-200/80 hover:border-blue-300 shadow-2xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-blue-700 transition truncate">Turmas Ativas</p>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <h3 id="kpi-total-turmas" class="text-xl font-extrabold text-slate-900">0</h3>
+                  <span class="text-[11px] text-blue-600 font-semibold truncate">Ano letivo</span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-chalkboard-user"></i>
+              </div>
+            </div>
+
+            <div id="kpi-card-frequencia" onclick="handleKpiCardClick('frequencia')" onkeydown="handleKpiCardKeydown(event, 'frequencia')" role="button" tabindex="0" class="group bg-white px-4 py-3 rounded-2xl border border-slate-200/80 hover:border-teal-300 shadow-2xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-teal-700 transition truncate">Frequência Média</p>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <h3 id="kpi-frequencia" class="text-xl font-extrabold text-slate-900">0%</h3>
+                  <span class="text-[11px] text-teal-600 font-semibold truncate">Meta ≥ <span id="kpi-meta-freq-label">75%</span></span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-clipboard-user"></i>
+              </div>
+            </div>
+
+            <div id="kpi-card-financeiro" onclick="handleKpiCardClick('financeiro')" onkeydown="handleKpiCardKeydown(event, 'financeiro')" role="button" tabindex="0" class="group bg-white px-4 py-3 rounded-2xl border border-slate-200/80 hover:border-amber-300 shadow-2xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition truncate">Mensalidades Pagas</p>
+                <div class="flex items-baseline gap-2 mt-0.5">
+                  <h3 id="kpi-financeiro" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">R$ 0,00</h3>
+                  <span id="kpi-inadimplencia" class="text-[11px] text-amber-600 font-semibold truncate">0 pend.</span>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-wallet"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Horizontal -->
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Calendário Diário Horizontal • Timeline em Tempo Real</h2>
+                <p id="timeline-funcionamento-sub" class="text-xs text-slate-500 mt-0.5">
+                  Funcionamento: 07:30 às 17:30 • Arraste os cards entre horários/turmas ou clique para abrir chamada/detalhes.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-perm="canManageSettings" onclick="switchTab('configuracoes')" class="perm-gated px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5" title="Editar horários da grade nas Configurações">
+                  <i class="fa-solid fa-clock"></i> Editar Horários
+                </button>
+                <input id="timeline-data-input" type="date" onchange="renderTimelineDiaria()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emeraldBrand" />
+                <select id="timeline-turma-filter" onchange="renderTimelineDiaria()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-emeraldBrand">
+                  <option value="ALL">Todas as Turmas</option>
+                </select>
+              </div>
+            </div>
+            <div id="timeline-resumo-dia" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            <div class="relative overflow-x-auto custom-scrollbar pb-2">
+              <div id="timeline-horizontal-wrapper" class="min-w-[980px] relative select-none">
+                <div id="timeline-horizontal-container" class="space-y-2.5 relative"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráficos Animados com Alternância + Mural + Turmas -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div id="dash-card-disciplinas" class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 id="dash-chart-title" class="text-base font-bold text-slate-900">Média da Escola por Disciplina</h2>
+                    <span id="dash-chart-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emeraldBrand-light text-emeraldBrand-dark">Média Geral</span>
+                    <span id="dash-media-aprovacao-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Média ≥ 6.0</span>
+                  </div>
+                  <p id="dash-media-aprovacao-sub" class="text-xs text-slate-500 mt-0.5">Média de aprovação de referência: 6,0 pontos</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="setDashChartMode('media')" class="dash-mode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emeraldBrand text-white transition">Média</button>
+                  <button type="button" onclick="setDashChartMode('aprovacao')" class="dash-mode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Aprovação %</button>
+                  <button type="button" onclick="setDashChartMode('recuperacao')" class="dash-mode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Recuperação</button>
+                  <button type="button" id="btn-toggle-chart-cycle" onclick="toggleChartAutoCycle()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-slate-900 text-white transition flex items-center gap-1" title="Pausar ou retomar alternância automática">
+                    <i id="icon-chart-cycle" class="fa-solid fa-pause"></i>
+                    <span id="label-chart-cycle">Auto</span>
+                  </button>
+                  <button type="button" onclick="cycleDashboardChartView()" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs transition" title="Alternar visão agora">
+                    <i class="fa-solid fa-forward-step"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div id="dash-chart-readout" class="grid grid-cols-3 gap-2.5"></div>
+              <div id="dash-chart-stage" class="h-56 w-full chart-swap-enter">
+                <canvas id="chart-dash-disciplinas"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 space-y-6">
+              <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-900">Comunicados & Mural</h2>
+                    <button type="button" onclick="switchTab('comunicacao')" class="text-xs font-semibold text-emeraldBrand hover:underline">Ver todos</button>
+                  </div>
+                  <div id="dash-avisos-list" class="space-y-3"></div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                  <button type="button" data-perm="canViewFinance" onclick="switchTab('financeiro'); switchFinanceiroSubtab('contratos');" class="perm-gated py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-file-signature text-emeraldBrand"></i> Contratos 2027
+                  </button>
+                  <button type="button" onclick="openSkillsModal()" class="py-2.5 px-3 rounded-xl bg-emeraldBrand-light hover:bg-emeraldBrand/15 text-emeraldBrand-dark text-xs font-bold border border-emeraldBrand/25 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Mapa de Skills
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-bold text-slate-900">Turmas em Operação</h2>
+                  <button type="button" onclick="switchTab('secretaria'); switchSecretariaSubtab('turmas');" class="text-xs font-bold text-emeraldBrand hover:underline">Gerenciar →</button>
+                </div>
+                <div id="dash-turmas-resumo" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+              </div>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 2: SECRETARIA -->
+        <section id="tab-secretaria" class="tab-content hidden fade-in space-y-6">
+          <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="subtab-btn-alunos" onclick="switchSecretariaSubtab('alunos')" class="sec-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-user-graduate"></i> Alunos & Matrículas
+              </button>
+              <button type="button" id="subtab-btn-turmas" onclick="switchSecretariaSubtab('turmas')" class="sec-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-chalkboard"></i> Turmas da Escola
+              </button>
+            </div>
+            <div class="flex items-center gap-2 px-2">
+              <button type="button" data-perm="canManageSecretaria" onclick="openAlunoModal()" class="perm-gated px-3.5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Novo Aluno
+              </button>
+              <button type="button" data-perm="canManageSecretaria" onclick="openTurmaModal()" class="perm-gated px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i> Nova Turma
+              </button>
+            </div>
+          </div>
+
+          <div id="sec-subtab-alunos" class="space-y-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="lg:col-span-2 relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="filter-busca-secretaria" type="text" oninput="renderSecretaria()" placeholder="Buscar por nome do aluno, matrícula ou responsável..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+              </div>
+              <select id="filter-turma-secretaria" onchange="renderSecretaria()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+                <option value="ALL">Todas as Turmas</option>
+              </select>
+              <select id="filter-status-secretaria" onchange="renderSecretaria()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+                <option value="ALL">Todos os Status</option>
+                <option value="Ativo">Ativo</option>
+                <option value="Trancado">Trancado</option>
+                <option value="Transferido">Transferido</option>
+              </select>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Clique em qualquer aluno para abrir o Prontuário ou Boletim</span>
+                <span id="sec-contador-alunos" class="text-xs font-semibold text-emeraldBrand">0 registro(s)</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3 px-4">Aluno / Matrícula</th>
+                      <th class="py-3 px-4">Turma & Turno</th>
+                      <th class="py-3 px-4">Contratante 1</th>
+                      <th class="py-3 px-4">Plano / Mensalidade</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-alunos-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="sec-subtab-turmas" class="hidden space-y-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Turmas da Escola • Ano Letivo 2027</h2>
+                <p class="text-xs text-slate-500">Gerencie as turmas, turnos, professores regentes, capacidade e ocupação.</p>
+              </div>
+              <button type="button" data-perm="canManageSecretaria" onclick="openTurmaModal()" class="perm-gated px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Adicionar Turma
+              </button>
+            </div>
+            <div id="grid-turmas-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 3: PEDAGÓGICO -->
+        <section id="tab-pedagogico" class="tab-content hidden fade-in space-y-6">
+          <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="ped-btn-notas" onclick="switchPedagogicoSubtab('notas')" class="ped-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-list-check"></i> Notas & Médias
+              </button>
+              <button type="button" id="ped-btn-presenca" onclick="switchPedagogicoSubtab('presenca')" class="ped-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-calendar-check"></i> Lista de Presença & Conteúdo
+              </button>
+              <button type="button" id="ped-btn-pareceres" onclick="switchPedagogicoSubtab('pareceres')" class="ped-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-feather-pointed"></i> Pareceres & Boletim
+              </button>
+            </div>
+          </div>
+
+          <div id="ped-subtab-notas" class="space-y-6">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Turma</label>
+                  <select id="ped-turma-select" onchange="renderPedagogicoNotas()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Disciplina</label>
+                  <select id="ped-disciplina-select" onchange="renderPedagogicoNotas()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+                    <option value="Matemática">Matemática</option>
+                    <option value="Português">Português</option>
+                    <option value="Ciências">Ciências</option>
+                    <option value="História">História</option>
+                    <option value="Geografia">Geografia</option>
+                  </select>
+                </div>
+              </div>
+              <button type="button" data-perm="canEditPedagogico" onclick="salvarNotasPedagogicas()" class="perm-gated px-4 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Salvar Lançamentos
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <th class="py-3 px-4">Aluno</th>
+                      <th class="py-3 px-3 text-center">AV1</th>
+                      <th class="py-3 px-3 text-center">AV2</th>
+                      <th class="py-3 px-3 text-center">Trab.</th>
+                      <th class="py-3 px-3 text-center">Recup.</th>
+                      <th class="py-3 px-4 text-center">Média Final</th>
+                      <th class="py-3 px-4 text-center">Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-notas-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 id="ped-bar-title" class="text-base font-bold text-slate-900">Média por Aluno na Turma</h3>
+                    <p class="text-xs text-slate-500">Leitura direta de desempenho e aprovação por aluno</p>
+                  </div>
+                  <button type="button" onclick="cyclePedChartMode()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+                    <i class="fa-solid fa-arrows-rotate mr-1"></i>Alternar
+                  </button>
+                </div>
+                <div id="ped-bar-readout" class="grid grid-cols-3 gap-2"></div>
+                <div class="h-56 w-full"><canvas id="chart-ped-alunos"></canvas></div>
+              </div>
+
+              <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">Distribuição de Desempenho</h3>
+                    <p class="text-xs text-slate-500">Pulso ativo na fatia em destaque</p>
+                  </div>
+                  <button type="button" onclick="cyclePieSliceFocus('pedDist')" class="px-2.5 py-1 rounded-xl bg-emeraldBrand-light text-emeraldBrand-dark text-xs font-bold transition">
+                    <i class="fa-solid fa-circle-dot mr-1"></i>Pulsar Fatia
+                  </button>
+                </div>
+                <div id="ped-pie-callout" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-800">Na Média</span>
+                  <span class="font-extrabold text-emerald-700">0%</span>
+                </div>
+                <div class="h-52 w-full flex items-center justify-center"><canvas id="chart-ped-distribuicao"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="ped-subtab-presenca" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Turma</label>
+                  <select id="pres-turma-select" onchange="renderPresencaModule()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Professor(a)</label>
+                  <input id="pres-professor-input" type="text" placeholder="Ex.: Prof.ª Ana Paula" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Data da Aula</label>
+                  <input id="pres-data-input" type="date" onchange="renderPresencaModule()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mês do Calendário</label>
+                  <input id="pres-mes-input" type="month" onchange="renderCalendarioPresenca()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Disciplina e Conteúdo Trabalhado no Dia</label>
+                <input id="pres-conteudo-input" type="text" placeholder="Ex.: Matemática — Adição e subtração com reagrupamento" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+              </div>
+              <div class="pt-2">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Avaliação do Professor no Dia (Maternal / Acompanhamento)</label>
+                <textarea id="pres-avaliacao-input" rows="2" placeholder="Ex.: Participação, rotina, alimentação, interação ou observação pedagógica do dia..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand"></textarea>
+              </div>
+              <div class="pt-1">
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Fotos da Aula (opcional)</label>
+                <input id="pres-fotos-input" type="file" accept="image/*" multiple onchange="handlePresFotosUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer" />
+                <div id="pres-fotos-preview" class="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+              </div>
+              <div id="pres-resumo-dia" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <h3 class="text-base font-bold text-slate-900">Chamada da Turma</h3>
+                    <div class="flex gap-2">
+                      <button type="button" data-perm="canEditPedagogico" onclick="marcarTodosPresenca('P')" class="perm-gated px-2.5 py-1 rounded-lg text-xs font-semibold bg-emeraldBrand-light text-emeraldBrand-dark hover:bg-emeraldBrand/20 transition">Todos Presentes</button>
+                      <button type="button" data-perm="canEditPedagogico" onclick="salvarChamadaDia()" class="perm-gated px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emeraldBrand hover:bg-emeraldBrand-dark text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i> Salvar Chamada
+                      </button>
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                      <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200/70 text-[11px] font-bold uppercase text-slate-500">
+                          <th class="py-3 px-4">Aluno</th>
+                          <th class="py-3 px-3 text-center">Frequência</th>
+                          <th class="py-3 px-4">Justificativa / Obs.</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tabela-presenca-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-slate-900">Calendário Mensal</h3>
+                    <div class="flex items-center gap-2 text-[11px] font-semibold">
+                      <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Chamada</span>
+                      <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Faltas</span>
+                      <span class="inline-flex items-center gap-1 text-slate-500"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span> Sem reg.</span>
+                    </div>
+                  </div>
+                  <div id="calendario-presenca-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs"></div>
+                  <div id="calendario-dia-detalhe" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600">
+                    Selecione um dia no calendário para consultar o conteúdo e o resumo da chamada.
+                  </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                  <h3 class="text-base font-bold text-slate-900 mb-3">Resumo de Frequência por Aluno</h3>
+                  <div id="relatorio-frequencia-alunos" class="space-y-2.5 max-h-60 overflow-y-auto custom-scrollbar pr-1"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="ped-subtab-pareceres" class="hidden space-y-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Parecer Descritivo & Boletim Individual</h3>
+                  <p class="text-xs text-slate-500">Registro pedagógico qualitativo e emissão de boletim escolar</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="parecer-aluno-select" onchange="carregarParecerAluno()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+                  <button type="button" onclick="abrirBoletimAlunoSelecionado()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-lines"></i> Abrir Boletim
+                  </button>
+                </div>
+              </div>
+              <textarea id="parecer-texto" rows="5" placeholder="Descreva o desenvolvimento cognitivo, socioemocional, participação e avanços do aluno..." class="w-full p-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand"></textarea>
+              <div class="flex justify-end">
+                <button type="button" data-perm="canEditPedagogico" onclick="salvarParecerAluno()" class="perm-gated px-4 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                  <i class="fa-solid fa-floppy-disk"></i> Salvar Parecer
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 4: FINANCEIRO -->
+        <section id="tab-financeiro" class="tab-content hidden fade-in space-y-6">
+          <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="fin-btn-mensalidades" onclick="switchFinanceiroSubtab('mensalidades')" class="fin-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-coins"></i> Mensalidades & Caixa
+              </button>
+              <button type="button" id="fin-btn-contratos" onclick="switchFinanceiroSubtab('contratos')" class="fin-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-file-signature"></i> Contratos 2027 (Peniel)
+              </button>
+            </div>
+          </div>
+
+          <div id="fin-subtab-mensalidades" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 id="fin-evol-title" class="text-base font-bold text-slate-900">Evolução Mensal de Receitas (2027)</h3>
+                    <p class="text-xs text-slate-500">Previsão vs. Recebimento consolidado</p>
+                  </div>
+                  <button type="button" onclick="cycleFinChartMode()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">
+                    <i class="fa-solid fa-arrows-rotate mr-1"></i>Alternar
+                  </button>
+                </div>
+                <div id="fin-evol-readout" class="grid grid-cols-3 gap-2"></div>
+                <div class="h-52 w-full"><canvas id="chart-fin-evolucao"></canvas></div>
+              </div>
+
+              <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">Status das Mensalidades</h3>
+                    <p class="text-xs text-slate-500">Pulso ativo destacando cada status</p>
+                  </div>
+                  <button type="button" onclick="cyclePieSliceFocus('finStatus')" class="px-2.5 py-1 rounded-xl bg-emeraldBrand-light text-emeraldBrand-dark text-xs font-bold transition">
+                    <i class="fa-solid fa-circle-dot mr-1"></i>Pulsar Fatia
+                  </button>
+                </div>
+                <div id="fin-pie-callout" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-800">Pago</span>
+                  <span class="font-extrabold text-emerald-700">0</span>
+                </div>
+                <div class="h-52 w-full flex items-center justify-center"><canvas id="chart-fin-status"></canvas></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">Controle de Mensalidades por Aluno</h3>
+                  <p class="text-xs text-slate-500">Clique em qualquer aluno para visualizar ou editar valor, vencimento, status, observação e baixa.</p>
+                </div>
+                <select id="filter-fin-status" onchange="renderFinanceiro()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">Todos os Status</option>
+                  <option value="Pago">Pago</option>
+                  <option value="Pendente">Pendente</option>
+                  <option value="Atrasado">Atrasado</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200/70 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-3 px-4">Aluno / Turma</th>
+                      <th class="py-3 px-4">Plano / Modalidade</th>
+                      <th class="py-3 px-4">Valor Parcela</th>
+                      <th class="py-3 px-4">Vencimento</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-financeiro-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Plano Anual de Mensalidades • 12 Parcelas (Jan–Dez)</h3>
+                  <p id="plano-anual-sub" class="text-xs text-slate-500">Clique em qualquer mês para alternar status ou clique no nome do aluno para editar detalhes.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="plano-anual-turma" onchange="renderPlanoAnual()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                    <option value="ALL">Todas as Turmas</option>
+                  </select>
+                  <input id="plano-anual-busca" type="text" oninput="renderPlanoAnual()" placeholder="Filtrar aluno..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                </div>
+              </div>
+              <div id="plano-anual-resumo" class="grid grid-cols-2 sm:grid-cols-4 gap-3 px-5 pt-4"></div>
+              <div class="overflow-x-auto p-5">
+                <table class="w-full text-left border-collapse min-w-[1020px]">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200/70 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="py-2.5 px-3 sticky left-0 bg-slate-50 z-10">Aluno / Plano</th>
+                      <th class="py-2.5 px-1.5 text-center">Jan</th>
+                      <th class="py-2.5 px-1.5 text-center">Fev</th>
+                      <th class="py-2.5 px-1.5 text-center">Mar</th>
+                      <th class="py-2.5 px-1.5 text-center">Abr</th>
+                      <th class="py-2.5 px-1.5 text-center">Mai</th>
+                      <th class="py-2.5 px-1.5 text-center">Jun</th>
+                      <th class="py-2.5 px-1.5 text-center">Jul</th>
+                      <th class="py-2.5 px-1.5 text-center">Ago</th>
+                      <th class="py-2.5 px-1.5 text-center">Set</th>
+                      <th class="py-2.5 px-1.5 text-center">Out</th>
+                      <th class="py-2.5 px-1.5 text-center">Nov</th>
+                      <th class="py-2.5 px-1.5 text-center">Dez</th>
+                      <th class="py-2.5 px-3 text-right">Pago / Anual</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-plano-anual-body" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="fin-subtab-contratos" class="hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-end justify-between gap-4 no-print">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Selecionar Aluno</label>
+                  <select id="contrato-aluno-select" onchange="gerarContrato2027()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Modelo de Contrato 2027</label>
+                  <select id="contrato-modelo-select" onchange="gerarContrato2027()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+                    <option value="padrao">Contrato Padrão 2027 (Anuidade R$ 6.720 / Parc. R$ 560)</option>
+                    <option value="semi-integral">Contrato Semi-Integral / Integral 2027 (Anuidade R$ 9.360 / Parc. R$ 780)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Data de Assinatura</label>
+                  <input id="contrato-data-input" type="date" onchange="gerarContrato2027()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" data-perm="canEditFinance" onclick="salvarContratoEditado()" class="perm-gated px-4 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-floppy-disk"></i> Salvar Texto
+                </button>
+                <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-print"></i> Imprimir Contrato
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-sm print-area">
+              <div id="contrato-preview-header" class="border-b border-slate-200 pb-4 mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p id="contrato-escola-topo" class="text-xs font-extrabold uppercase tracking-wider text-emeraldBrand-dark">PENIEL ESCOLA CRISTÃ • CENTRO EDUCACIONAL SOUZA SANTOS</p>
+                  <h3 class="text-lg font-extrabold text-slate-900">CONTRATO DE PRESTAÇÃO DE SERVIÇOS EDUCACIONAIS PARA 2027</h3>
+                </div>
+                <span id="contrato-badge-modelo" class="px-3 py-1 rounded-full text-xs font-bold bg-emeraldBrand-light text-emeraldBrand-dark">Modelo Padrão 2027</span>
+              </div>
+              <textarea id="contrato-texto-editavel" rows="24" class="w-full p-4 rounded-xl border border-slate-200 text-xs sm:text-sm leading-relaxed text-slate-800 font-normal focus:outline-none focus:border-emeraldBrand custom-scrollbar"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 5: PORTARIA & ACESSO -->
+        <section id="tab-portaria" class="tab-content hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Registrar Entrada / Saída de Aluno</h3>
+                <p class="text-xs text-slate-500">Controle de portaria, retirada por responsável autorizado e atrasos</p>
+              </div>
+              <form id="form-portaria" onsubmit="registrarMovimentacaoPortaria(event)" class="space-y-3.5">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Aluno *</label>
+                  <select id="port-aluno-select" onchange="preencherResponsavelPortaria()" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Tipo</label>
+                    <select id="port-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold">
+                      <option value="Entrada">Entrada</option>
+                      <option value="Saída">Saída</option>
+                      <option value="Atraso">Atraso</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Horário</label>
+                    <input id="port-hora" type="time" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Responsável / Portador</label>
+                  <input id="port-responsavel" type="text" placeholder="Nome de quem acompanha ou retira" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Observação / Ocorrência</label>
+                  <input id="port-obs" type="text" placeholder="Ex.: Retirado pela mãe, consulta médica..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-clipboard-check"></i> Registrar Movimentação
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Livro de Portaria do Dia</h3>
+                  <p class="text-xs text-slate-500">Histórico de entradas, saídas e atrasos registrados</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="port-filtro-data" type="date" onchange="renderPortaria()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+                  <select id="port-filtro-tipo" onchange="renderPortaria()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                    <option value="ALL">Todos</option>
+                    <option value="Entrada">Entrada</option>
+                    <option value="Saída">Saída</option>
+                    <option value="Atraso">Atraso</option>
+                  </select>
+                </div>
+              </div>
+              <div id="lista-registros-portaria" class="space-y-2.5 max-h-[420px] overflow-y-auto custom-scrollbar pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 6: COMUNICAÇÃO -->
+        <section id="tab-comunicacao" class="tab-content hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div data-perm="canEditComunicacao" class="perm-gated lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <h3 class="text-base font-bold text-slate-900">Novo Comunicado Escolar</h3>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Título</label>
+                <input id="com-titulo" type="text" placeholder="Ex.: Reunião de Pais e Mestres — 1º Bimestre" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Destinatário / Turma</label>
+                <select id="com-destino" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emeraldBrand">
+                  <option value="Todas as Turmas">Todas as Turmas</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mensagem</label>
+                <textarea id="com-mensagem" rows="4" placeholder="Escreva o comunicado para as famílias..." class="w-full p-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand"></textarea>
+              </div>
+              <button type="button" onclick="publicarComunicado()" class="w-full py-2.5 px-4 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Publicar Comunicado
+              </button>
+            </div>
+
+            <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-slate-900">Mural de Comunicados Publicados</h3>
+                <select id="com-filtro-turma" onchange="renderComunicacao()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">Todos os Destinos</option>
+                  <option value="Todas as Turmas">Todas as Turmas</option>
+                </select>
+              </div>
+              <div id="lista-comunicados" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MÓDULO 7: CONFIGURAÇÕES & BACKUP -->
+        <section id="tab-configuracoes" class="tab-content hidden fade-in space-y-6">
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Configurações Institucionais, Operacionais e Financeiras</h3>
+              <p class="text-xs text-slate-500">Tudo o que for alterado aqui é salvo e espelhado automaticamente nas demais telas, timelines e contratos 2027.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Razão Social</label><input id="cfg-razao-social" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Nome Fantasia</label><input id="cfg-nome-fantasia" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">CNPJ</label><input id="cfg-cnpj" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div class="lg:col-span-2"><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Endereço Completo</label><input id="cfg-endereco" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Ano Letivo</label><input id="cfg-ano-letivo" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Horário de Funcionamento</label><input id="cfg-horario-func" type="text" placeholder="07:30 às 17:30" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Dia de Vencimento</label><input id="cfg-dia-venc" type="number" min="1" max="28" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Média Mínima Aprovação</label><input id="cfg-media-aprov" type="number" step="0.1" min="0" max="10" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Meta de Frequência (%)</label><input id="cfg-meta-freq" type="number" min="50" max="100" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mensalidade Padrão (R$)</label><input id="cfg-mens-padrao" type="number" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Anuidade Padrão (R$)</label><input id="cfg-anuidade-padrao" type="number" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mensalidade Semi-Integral (R$)</label><input id="cfg-mens-semi" type="number" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Anuidade Semi-Integral (R$)</label><input id="cfg-anuidade-semi" type="number" step="0.01" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Multa / Juros / Encargos</label><input id="cfg-encargos" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Encarregado LGPD (Art. 18)</label><input id="cfg-lgpd-nome" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+              <div><label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">E-mail LGPD</label><input id="cfg-lgpd-email" type="email" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" data-perm="canManageSettings" onclick="salvarConfiguracoes()" class="perm-gated px-5 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Salvar e Espelhar Configurações
+              </button>
+            </div>
+          </div>
+
+          <!-- Gestão de Usuários & Acessos -->
+          <div data-perm="canManageSettings" class="perm-gated bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Usuários & Credenciais de Acesso</h3>
+                <p class="text-xs text-slate-500">Cadastre ou atualize login, CPF, senha e perfil dos usuários da escola.</p>
+              </div>
+              <button type="button" onclick="openUsuarioModal()" class="px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-user-plus"></i> Novo Usuário
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 border-b text-[11px] uppercase text-slate-500">
+                  <tr>
+                    <th class="py-2.5 px-3">Nome</th>
+                    <th class="py-2.5 px-3">Login / E-mail</th>
+                    <th class="py-2.5 px-3">CPF</th>
+                    <th class="py-2.5 px-3">Perfil</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                    <th class="py-2.5 px-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-usuarios-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Backup & Restauração JSON -->
+          <div data-perm="canManageSettings" class="perm-gated bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Backup & Restauração JSON</h3>
+                <p class="text-xs text-slate-500">Exporte todos os dados da escola em arquivo JSON ou restaure um backup anterior com validação.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="exportarBackupJSON()" class="px-4 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-download"></i> Exportar Backup (.json)
+                </button>
+                <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                  <i class="fa-solid fa-upload"></i> Importar Backup (.json)
+                  <input id="input-import-json" type="file" accept=".json,application/json" onchange="importarBackupJSON(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAIS -->
+  <div id="modal-usuario" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-usuario-titulo" class="text-base font-extrabold text-slate-900">Cadastrar / Editar Usuário</h3>
+        <button type="button" onclick="closeUsuarioModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="salvarUsuario(event)" class="p-6 space-y-4">
+        <input type="hidden" id="usr-id-edit" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label><input id="usr-nome" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Login / E-mail *</label><input id="usr-login" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">CPF</label><input id="usr-cpf" type="text" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label><input id="usr-senha" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Perfil</label>
+            <select id="usr-perfil" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="gestao">Gestão / Direção</option>
+              <option value="socio_fin_ped">Sócio • Fin. & Ped.</option>
+              <option value="socio_financeiro">Sócio • Financeiro</option>
+              <option value="socio_pedagogico">Sócio • Pedagogia</option>
+              <option value="secretaria">Secretaria</option>
+              <option value="professor">Professor</option>
+              <option value="portaria">Portaria</option>
+              <option value="pais">Pais / Responsáveis</option>
+            </select>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input id="usr-ativo" type="checkbox" checked class="rounded text-emeraldBrand" />
+          <span>Usuário ativo para acesso ao sistema</span>
+        </label>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeUsuarioModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold">Salvar Usuário</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-aluno" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl my-auto overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="modal-aluno-titulo" class="text-lg font-extrabold text-slate-900">Ficha de Matrícula do Estudante</h3>
+          <p class="text-xs text-slate-500">Dados do aluno, turma/turno e Contratantes 1 e 2 conforme Contrato 2027</p>
+        </div>
+        <button type="button" onclick="closeAlunoModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="form-aluno" onsubmit="salvarAluno(event)" class="p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto custom-scrollbar">
+        <input type="hidden" id="aluno-id" />
+       <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-emeraldBrand-dark flex items-center gap-2"><i class="fa-solid fa-child"></i> Dados do Estudante</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo do Aluno *</label><input id="aluno-nome" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Matrícula</label><input id="aluno-matricula" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">E-mail do Contratante 1</label><input id="aluno-resp-email" type="email" placeholder="responsavel@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emeraldBrand" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Data de Nascimento</label><input id="aluno-nasc" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Turma *</label><select id="aluno-turma" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Turno</label><select id="aluno-turno" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Semi-Integral (07h30 às 17h30)">Semi-Integral (07h30 às 17h30)</option></select></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Status da Matrícula</label><select id="aluno-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"><option value="Ativo">Ativo</option><option value="Trancado">Trancado</option><option value="Transferido">Transferido</option></select></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Mensalidade (R$)</label><input id="aluno-mensalidade" type="number" step="0.01" value="560.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Alergias / Restrições Alimentares / Saúde</label><input id="aluno-saude" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Observações / Guarda / Autorizados</label><input id="aluno-obs" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          </div>
+        </div>
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2"><i class="fa-solid fa-user-tie text-emeraldBrand"></i> Contratante 1 (Responsável Financeiro/Legal)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label><input id="c1-nome" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">CPF (Chave Portal) *</label><input id="c1-cpf" type="text" required inputmode="numeric" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Telefone / WhatsApp</label><input id="c1-telefone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nacionalidade</label><input id="c1-nacionalidade" type="text" value="Brasileiro(a)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Profissão</label><input id="c1-profissao" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Endereço Completo</label><input id="c1-endereco" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">Senha Inicial / Redefinição do Portal (Opcional p/ Secretaria)</label><input id="c1-senha-portal" type="password" autocomplete="new-password" placeholder="Mín. 6 caracteres (ou vazio p/ senha temporária)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div class="lg:col-span-4 p-3 rounded-xl bg-emeraldBrand-light/60 border border-emeraldBrand/25 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+              <span><i class="fa-solid fa-shield-halved text-emeraldBrand mr-1.5"></i><strong>LGPD &amp; Sincronização:</strong> O CPF (11 dígitos, sem máscara na chave) vincula automaticamente o responsável aos alunos no portal (boletim, frequência, financeiro e contrato 2027).</span>
+              <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer"><input id="c1-exigir-troca-senha" type="checkbox" checked class="rounded text-emeraldBrand" /> Exigir senha no 1º acesso</label>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2"><i class="fa-solid fa-user-group text-slate-400"></i> Contratante 2 (Opcional • Solidário)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo</label><input id="c2-nome" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">CPF</label><input id="c2-cpf" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Telefone</label><input id="c2-telefone" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2.5">
+          <button type="button" onclick="closeAlunoModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-sm font-semibold">Salvar Matrícula</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-prontuario" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl my-auto overflow-hidden fade-in print-area">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-emeraldBrand-light/70 to-white">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-12 h-12 rounded-2xl bg-emeraldBrand text-white font-extrabold text-lg flex items-center justify-center shrink-0" id="pront-avatar">A</div>
+          <div class="min-w-0">
+            <h3 id="pront-nome" class="text-lg font-extrabold text-slate-900 truncate">Nome do Aluno</h3>
+            <p id="pront-subinfo" class="text-xs text-slate-600 truncate">Matrícula • Turma • Turno</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button type="button" onclick="window.print()" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold"><i class="fa-solid fa-print"></i></button>
+          <button type="button" onclick="closeProntuarioModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+      </div>
+      <div class="px-6 pt-3 border-b border-slate-100 flex flex-wrap gap-1.5 bg-white no-print">
+        <button type="button" data-ptab="ficha" onclick="switchProntuarioTab('ficha')" class="pront-tab px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition">Ficha & Descrição</button>
+        <button type="button" data-ptab="notas" onclick="switchProntuarioTab('notas')" class="pront-tab px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition">Boletim & Médias</button>
+        <button type="button" data-ptab="comunicados" onclick="switchProntuarioTab('comunicados')" class="pront-tab px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition">Comunicados Pessoais</button>
+        <button type="button" data-ptab="solicitacoes" onclick="switchProntuarioTab('solicitacoes')" class="pront-tab px-3.5 py-2 rounded-t-xl text-xs font-bold border-b-2 transition">Solicitações</button>
+      </div>
+      <div id="prontuario-conteudo" class="p-6 max-h-[72vh] overflow-y-auto custom-scrollbar space-y-4"></div>
+    </div>
+  </div>
+
+  <div id="modal-turma" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-turma-titulo" class="text-base font-extrabold text-slate-900">Cadastrar Turma</h3>
+        <button type="button" onclick="closeTurmaModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="salvarTurma(event)" class="p-6 space-y-4">
+        <input type="hidden" id="turma-id-edit" />
+        <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Turma *</label><input id="turma-nome" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Segmento</label><select id="turma-segmento" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"><option value="Educação Infantil">Educação Infantil</option><option value="Ensino Fundamental I">Ensino Fundamental I</option><option value="Ensino Fundamental II">Ensino Fundamental II</option></select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Turno</label><select id="turma-turno" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Semi-Integral">Semi-Integral</option></select></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Professor(a) Regente</label><input id="turma-professor" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Capacidade Máxima</label><input id="turma-capacidade" type="number" min="1" value="25" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeTurmaModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold">Salvar Turma</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-skills" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl my-auto overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emeraldBrand-light/60">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-wand-magic-sparkles text-emeraldBrand text-lg"></i>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Mapa de Skills • EduGestão ERP</h3>
+            <p class="text-xs text-slate-600">Capacidades operacionais implementadas no sistema escolar</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSkillsModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white/70"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-6 space-y-3 max-h-[75vh] overflow-y-auto custom-scrollbar text-sm">
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80"><p class="font-bold text-slate-900">Skill 01 — Tela de Login & Controle de Acesso por Perfil</p><p class="text-xs text-slate-600 mt-1">Autenticação unificada por login/CPF e senha, gerenciamento de usuários, sessão persistente e perfis de Gestão, Sócios, Secretaria, Professor, Portaria e Pais.</p></div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80"><p class="font-bold text-slate-900">Skill 02 — Timeline Diária Horizontal & Ocorrências</p><p class="text-xs text-slate-600 mt-1">Drag-and-drop entre turmas e horários, redimensionamento lateral, simulação de hora e sinalização de ocorrências.</p></div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80"><p class="font-bold text-slate-900">Skill 03 — Prontuário, Boletim Escolar & Chamada Corrigida</p><p class="text-xs text-slate-600 mt-1">Boletim individual imprimível, chamada diária com recálculo seguro de frequência e calendário mensal.</p></div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80"><p class="font-bold text-slate-900">Skill 04 — Portaria, Contratos 2027 & Backup JSON</p><p class="text-xs text-slate-600 mt-1">Livro de entrada/saída/atrasos, contratos editáveis, portal das famílias e exportação/importação validada em JSON.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-aula" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-aula-titulo" class="text-base font-extrabold text-slate-900">Agendar / Editar Aula na Timeline</h3>
+        <button type="button" onclick="closeAulaModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="salvarAulaTimeline(event)" class="p-6 space-y-4">
+        <input type="hidden" id="aula-id-edit" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Turma *</label><select id="aula-turma" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Início *</label><input id="aula-hora" type="time" required onchange="sugerirHoraTerminoAula()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white" /></div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Término *</label><input id="aula-hora-fim" type="time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white" /></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Disciplina / Atividade *</label><input id="aula-disciplina" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Professor(a)</label><input id="aula-professor" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dia da Semana *</label>
+            <select id="aula-dia-semana" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Segunda-feira">Segunda-feira</option>
+              <option value="Terça-feira">Terça-feira</option>
+              <option value="Quarta-feira">Quarta-feira</option>
+              <option value="Quinta-feira">Quinta-feira</option>
+              <option value="Sexta-feira">Sexta-feira</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Avaliação do Professor (Maternal / Acompanhamento)</label>
+            <input id="aula-avaliacao-professor" type="text" placeholder="Ex.: Boa interação, linguagem e rotina..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-700 mb-1">Tema / Sala</label><input id="aula-tema" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-rose-700 cursor-pointer">
+          <input id="aula-ocorrencia" type="checkbox" class="rounded text-rose-600 focus:ring-rose-500" />
+          <span>Marcar bloco como Ocorrência / Atenção</span>
+        </label>
+        <div class="pt-2 flex items-center justify-between">
+          <button type="button" id="btn-excluir-aula" onclick="excluirAulaTimeline()" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white text-xs font-bold transition">Excluir Aula</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeAulaModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold">Salvar na Timeline</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-mensalidade" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="modal-mens-titulo" class="text-base font-extrabold text-slate-900">Detalhes & Edição de Mensalidade</h3>
+          <p id="modal-mens-sub" class="text-xs text-slate-500">Aluno • Turma • Plano Anual 2027</p>
+        </div>
+        <button type="button" onclick="closeMensalidadeModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="salvarMensalidadeAluno(event)" class="p-6 space-y-4">
+        <input type="hidden" id="mens-aluno-id" />
+        <input type="hidden" id="mens-mes-idx" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Valor Base (R$)</label><input id="mens-valor" type="number" step="0.01" required oninput="atualizarPreviewLiquidoMensalidade()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Desconto / Bolsa (R$)</label><input id="mens-desconto" type="number" step="0.01" min="0" oninput="atualizarPreviewLiquidoMensalidade()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Valor Líquido</label><div id="mens-liquido-preview" class="px-3 py-2 rounded-xl bg-emeraldBrand-light/60 border border-emeraldBrand/20 text-sm font-extrabold text-emeraldBrand-dark">R$ 0,00</div></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Status</label><select id="mens-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold"><option value="Pago">Pago</option><option value="Pendente">Pendente</option><option value="Atrasado">Atrasado</option></select></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Vencimento</label><input id="mens-vencimento" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Data Pagamento</label><input id="mens-data-pagto" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Forma de Pagamento</label>
+            <select id="mens-forma-pagto" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold">
+              <option value="PIX">PIX</option>
+              <option value="Boleto">Boleto Bancário</option>
+              <option value="Cartão">Cartão Crédito/Débito</option>
+              <option value="Dinheiro">Dinheiro / Espécie</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="confirmarPagamentoRapidoModal()" class="w-full py-2 px-3 rounded-xl bg-emeraldBrand-light hover:bg-emeraldBrand/20 text-emeraldBrand-dark border border-emeraldBrand/30 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i> Confirmar Pagamento Agora (PAGO)
+            </button>
+          </div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-700 mb-1">Comprovante / Recibo / Observações Financeiras</label><textarea id="mens-obs" rows="2" class="w-full p-3 rounded-xl border border-slate-200 text-sm"></textarea></div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>Contratante 1: <strong id="mens-resp-info">—</strong></span>
+          <span id="mens-anual-info" class="font-bold text-emeraldBrand-dark">Anuidade 12x: R$ 0,00</span>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeMensalidadeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Cancelar</button>
+          <button type="submit" id="btn-salvar-mensalidade" class="px-5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-semibold">Salvar Mensalidade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL TROCA DE SENHA (1º ACESSO / LGPD) -->
+  <div id="modal-trocar-senha" class="fixed inset-0 z-[70] hidden bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emeraldBrand-light/60">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Definir Nova Senha de Acesso</h3>
+          <p class="text-xs text-slate-600">Por segurança (LGPD), atualize sua senha temporária.</p>
+        </div>
+        <button type="button" onclick="fecharModalTrocarSenha()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="salvarNovaSenhaPrimeiroAcesso(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nova Senha (mín. 6 caracteres)</label>
+          <input id="nova-senha-input" type="password" minlength="6" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Confirmar Nova Senha</label>
+          <input id="confirmar-senha-input" type="password" minlength="6" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="fecharModalTrocarSenha()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">Depois</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldBrand hover:bg-emeraldBrand-dark text-white text-xs font-bold">Salvar Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+  window.cpfParaEmailTecnico = window.cpfParaEmailTecnico || function(cpf) {
+    const digits = String(cpf || '').replace(/\D/g, '');
+    return digits ? `${digits}@cpf.peniel.local` : '';
+  };
+</script>
+
+<!--<script src="js/config.js"></script> -->
+<!--<script src="js/supabase-client.js"></script> -->
+<script src="js/app.js"></script>
+<script type="module" src="js/sync-cloud.js"></script>
+</body>
+</html>
